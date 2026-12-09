@@ -9,6 +9,8 @@ T: dict[str, tuple[str, str]] = {
     # --- navigation
     "filtres": ("Filtres", "Filters"),
     "reset": ("Réinitialiser", "Reset"),
+    "f_date": ("Date d'estimation de la population", "Population estimate date"),
+    "signal_tag": ("Recommandation", "Recommendation"),
     "g_acces": ("Accès théorique de la population", "Theoretical access of the population"),
     "g_norme": ("Unités selon la norme (250 hab./EPE)", "Units against the standard (250 people/WPE)"),
     "g_risque_classes": ("Points d'eau par niveau de risque", "Water points by risk level"),
@@ -62,7 +64,7 @@ T: dict[str, tuple[str, str]] = {
     "i_fri": ("Indice de risque d'inondation moyen", "Mean flood risk index"),
     "i_exposes": ("Points d'eau exposés", "Exposed water points"),
     # --- KPI
-    "k_pop": ("Habitants (projection {y})", "Inhabitants ({y} projection)"),
+    "k_pop": ("Habitants (estimation {y})", "Inhabitants ({y} estimate)"),
     "k_points": ("Points d'eau potable recensés", "Drinking water points recorded"),
     "k_desserte": ("Taux de desserte théorique", "Theoretical coverage rate"),
     "k_deficit": ("EPE manquants pour atteindre la norme", "WPE missing to meet the standard"),
@@ -124,7 +126,7 @@ T: dict[str, tuple[str, str]] = {
     "p_w_durable": ("Absence d'ouvrage motorisé", "No motorised facility"),
     "p_excl_lome": ("Exclure le Grand Lomé (desservi surtout par branchements TdE)",
                     "Exclude Greater Lomé (mainly served by TdE connections)"),
-    "p_horizon": ("Horizon", "Target year"),
+    "p_horizon": ("Année cible", "Target year"),
     "p_objectif": ("Objectif de desserte (%)", "Coverage target (%)"),
     "p_cap_pmh": ("Habitants par PMH", "People per handpump"),
     "p_cap_bf": ("Habitants par borne-fontaine", "People per standpipe"),
@@ -230,3 +232,13 @@ def mod(v: str, lang: str) -> str:
 
 def js_dict() -> dict:
     return {k: {"fr": v[0], "en": v[1]} for k, v in T.items()}
+
+
+MOIS = {"fr": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+               "novembre", "décembre"],
+        "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+               "November", "December"]}
+
+
+def date_label(y: int, m: int, lang: str) -> str:
+    return f"{MOIS[lang][m - 1]} {y}"

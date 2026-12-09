@@ -5,6 +5,7 @@ priorite, simulation d'investissement). Tout est vectorise : < 50 ms.
 from __future__ import annotations
 
 import json
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -33,7 +34,41 @@ K.COUTS["PV_REHAB"] = (round(_cr["coso_rehab_median"], -5), *K.COUTS["PV_REHAB"]
 REGIONS = sorted(CANTONS["region"].dropna().unique())
 PREF_LABEL = CANTONS.groupby("pref_key")["prefecture"].first().to_dict()
 PREF_REGION = CANTONS.groupby("pref_key")["region"].first().to_dict()
-FACT_REF = (1 + K.TAUX_CROISSANCE) ** (K.ANNEE_REFERENCE - K.ANNEE_RECENSEMENT)
+# ---------------------------------------------------------------------------
+# Estimation de la population au mois pres
+#   Reference : RGPH-5, novembre 2022. Population estimee a une date donnee =
+#   population 2022 x (1 + taux)^(mois ecoules / 12). Par defaut : mois en cours.
+# ---------------------------------------------------------------------------
+REF_MOIS = K.ANNEE_RECENSEMENT * 12 + (K.MOIS_RECENSEMENT - 1)
+
+
+def mois_ecoules(y: int, m: int) -> int:
+    return y * 12 + (m - 1) - REF_MOIS
+
+
+def facteur(y: int, m: int) -> float:
+    return (1 + K.TAUX_CROISSANCE) ** (mois_ecoules(y, m) / 12)
+
+
+def mois_courant() -> tuple[int, int]:
+    t = date.today()
+    return t.year, t.month
+
+
+def facteur_courant() -> float:
+    return facteur(*mois_courant())
+
+
+def dates_estimation() -> list[tuple[int, int]]:
+    """Mois disponibles, du recensement (novembre 2022) au mois en cours."""
+    y, m = mois_courant()
+    out, cy, cm = [], K.ANNEE_RECENSEMENT, K.MOIS_RECENSEMENT
+    while (cy, cm) <= (y, m):
+        out.append((cy, cm))
+        cm += 1
+        if cm > 12:
+            cy, cm = cy + 1, 1
+    return out[::-1]
 
 CANTONS["n_pea_fonct"] = CANTONS["n_pea"] - CANTONS["n_pea_nonfonct"]
 CANTONS["grand_lome"] = CANTONS["pref_key"].isin(K.GRAND_LOME)
@@ -48,8 +83,8 @@ def prefectures(region: str | None) -> list[tuple[str, str]]:
 # ---------------------------------------------------------------------------
 # Filtres
 # ---------------------------------------------------------------------------
-def filt_cantons(region=None, pref=None) -> pd.DataFrame:
-    d = CANTONS
+def filt_cantons(region=None, pref=None, fact=None) -> pd.DataFrame:
+    d = CANTONS.assign(pop_ref=CANTONS["pop_2022"] * (fact or facteur_courant()))
     if region:
         d = d[d["region"] == region]
     if pref:
@@ -84,10 +119,10 @@ def indicators(df: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
-def aggregate(level: str, region=None, pref=None) -> pd.DataFrame:
+def aggregate(level: str, region=None, pref=None, fact=None) -> pd.DataFrame:
     """level in region|prefecture|commune|canton. Ajoute les ouvrages non
     rattaches a un canton aux niveaux prefecture et region."""
-    c = filt_cantons(region, pref)
+    c = filt_cantons(region, pref, fact)
     if level == "canton":
         d = c.copy()
         d["nom"] = d["canton"]
@@ -123,8 +158,8 @@ def aggregate(level: str, region=None, pref=None) -> pd.DataFrame:
     return indicators(d)
 
 
-def national(region=None, pref=None) -> dict:
-    d = aggregate("region", region, pref)
+def national(region=None, pref=None, fact=None) -> dict:
+    d = aggregate("region", region, pref, fact)
     s = d[SUM_COLS].sum()
     cap = s["capacite_fonct"]
     return {
@@ -143,8 +178,8 @@ def pct_rank(s: pd.Series) -> pd.Series:
     return s.rank(pct=True, method="average").fillna(0)
 
 
-def priority(weights: dict, excl_lome: bool = True, region=None, pref=None) -> pd.DataFrame:
-    d = aggregate("canton")  # score calcule a l'echelle nationale, puis filtre
+def priority(weights: dict, excl_lome: bool = True, region=None, pref=None, fact=None) -> pd.DataFrame:
+    d = aggregate("canton", fact=fact)  # score calcule a l'echelle nationale, puis filtre
     if excl_lome:
         d = d[~d["grand_lome"]]
     comp = pd.DataFrame(index=d.index)
@@ -182,7 +217,7 @@ def simulate(p: dict, prio: pd.DataFrame) -> pd.DataFrame:
     """p : horizon, objectif, cap_pmh, cap_bf, cap_pea, panne, techno, budget (FCFA),
     protect (bool), couts (dict). prio : sortie de priority() (ordre = priorite)."""
     d = prio.copy()
-    fact = (1 + K.TAUX_CROISSANCE) ** (p["horizon"] - K.ANNEE_RECENSEMENT)
+    fact = facteur(p["horizon"], 12)  # population estimee a la fin de l'annee cible
     d["pop_h"] = d["pop_2022"] * fact
     panne = p["panne"] / 100
     capP, capB, capE = p["cap_pmh"], p["cap_bf"], p["cap_pea"]

@@ -139,7 +139,8 @@ def donut_compo(points, theme, lang, height=300):
 def donut_acces(n: dict, theme, lang, height=280):
     serv = max(n["pop_ref"] - n["non_desservie"], 0)
     labels = ["Desservie", "Non desservie"] if lang == "fr" else ["Served", "Unserved"]
-    taux = f"{n['taux']:.0f} %" if lang == "fr" else f"{n['taux']:.0f}%"
+    part = serv / n["pop_ref"] * 100 if n["pop_ref"] else 0  # coherent avec l'anneau (deficits sans compensation)
+    taux = f"{part:.0f} %" if lang == "fr" else f"{part:.0f}%"
     return donut(labels, [serv, n["non_desservie"]], [K.CAT[theme][0], K.STATUS["serious"]], theme, lang, height,
                  center_text=f"<b>{taux}</b>", unit=tr("unite_hab", lang))
 

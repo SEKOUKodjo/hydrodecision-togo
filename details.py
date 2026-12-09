@@ -8,6 +8,7 @@ import numpy as np
 
 import config as K
 import data as D
+from i18n import date_label
 
 
 def f0(v):
@@ -26,13 +27,13 @@ def ul(items):
     return "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
 
 
-def stats():
-    nat = D.national()
-    reg = D.aggregate("region")
-    pref = D.aggregate("prefecture")
+def stats(fact=None):
+    nat = D.national(fact=fact)
+    reg = D.aggregate("region", fact=fact)
+    pref = D.aggregate("prefecture", fact=fact)
     pts = D.POINTS
     pea = pts[pts["code"] == "PEA"]
-    prio = D.priority(D.DEFAULT_WEIGHTS)
+    prio = D.priority(D.DEFAULT_WEIGHTS, fact=fact)
     eau = pts[pts["eau_potable"]]
     return {
         "nat": nat, "reg": reg, "pref": pref,
@@ -49,8 +50,10 @@ def stats():
     }
 
 
-def build(page: str, lang: str) -> str:
-    s = stats()
+def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
+    ym = ym or D.mois_courant()
+    s = stats(D.facteur(*ym))
+    dl = date_label(*ym, lang)
     fr = lang == "fr"
     nat = s["nat"]
     log = D.META["log"]
@@ -68,7 +71,8 @@ def build(page: str, lang: str) -> str:
                         "<b>Capacité par type :</b> pompe manuelle = 250 hab. ; borne-fontaine, PEA, forage solaire, château d'eau = 500 hab. (2 EPE).",
                         "<b>Repères internationaux :</b> OMS/UNICEF (ODD 6.1) : point d'eau amélioré à 30 min maximum aller-retour ; "
                         "Sphere : 250 pers./robinet, 500 pers./pompe manuelle, distance de 500 m maximum.",
-                        f"<b>Population :</b> RGPH-5 2022 projetée en {K.ANNEE_REFERENCE} (+{K.TAUX_CROISSANCE*100:.1f} %/an)."]))
+                        f"<b>Population :</b> estimation pour {dl}, à partir du RGPH-5 (novembre 2022) et d'une croissance de "
+                        f"{K.TAUX_CROISSANCE*100:.1f} %/an appliquée au nombre de mois écoulés. L'estimation se met à jour chaque mois."]))
                     + section("Principaux constats", ul([
                         f"<b>Desserte théorique nationale :</b> {f1(nat['taux'])} % ; environ <b>{f0(nat['non_desservie'])} habitants</b> sans accès théorique.",
                         f"<b>Déficit :</b> {f0(nat['deficit'])} EPE manquants pour atteindre la norme.",
@@ -88,7 +92,8 @@ def build(page: str, lang: str) -> str:
                     "<b>Capacity by type:</b> handpump = 250 people; standpipe, stand-alone post, solar borehole, water tower = 500 people (2 WPE).",
                     "<b>International benchmarks:</b> WHO/UNICEF (SDG 6.1): improved source within a 30-minute round trip; "
                     "Sphere: 250 people/tap, 500 people/handpump, within 500 m.",
-                    f"<b>Population:</b> 2022 census projected to {K.ANNEE_REFERENCE} (+{K.TAUX_CROISSANCE*100:.1f}%/yr)."]))
+                    f"<b>Population:</b> estimate for {dl}, based on the RGPH-5 census (November 2022) and {K.TAUX_CROISSANCE*100:.1f}%/yr "
+                    "growth applied to the number of elapsed months. The estimate updates every month."]))
                 + section("Key findings", ul([
                     f"<b>National theoretical coverage:</b> {nat['taux']:.1f}%; about <b>{f0(nat['non_desservie'])} people</b> without theoretical access.",
                     f"<b>Deficit:</b> {f0(nat['deficit'])} WPE missing to meet the standard.",
@@ -230,7 +235,7 @@ def build(page: str, lang: str) -> str:
     if fr:
         return (section("Objectif 5", "<p>Proposer des recommandations ciblées pour la <b>maintenance</b> et la <b>création de nouveaux forages</b>, chiffrées et ordonnées par priorité.</p>")
                 + section("Logique de la simulation", ul([
-                    "<b>1. Population cible :</b> population 2022 projetée à l'horizon choisi × objectif de desserte.",
+                    "<b>1. Population cible :</b> population estimée à la fin de l'année cible × objectif de desserte.",
                     "<b>2. Maintenance d'abord :</b> remise en service des PMH en panne (taux hypothétique) et des PEA incomplets, dans la limite du besoin du canton. C'est l'option la moins chère par habitant.",
                     "<b>3. Ouvrages neufs :</b> le besoin restant est couvert par la technologie choisie, selon la capacité de chaque type (250 à 500 habitants).",
                     "<b>4. Entretien :</b> chaque nouvel ouvrage reçoit un fonds d'entretien initial (250 000 FCFA, référence COSO).",
@@ -244,7 +249,7 @@ def build(page: str, lang: str) -> str:
                     "<b>Taux de panne des PMH :</b> environ 25 % en Afrique subsaharienne (Foster et al., 2019) ; 36 % selon RWSN (2010), estimation plus ancienne."])))
     return (section("Objective 5", "<p>Propose targeted, costed and prioritised recommendations for <b>maintenance</b> and <b>new boreholes</b>.</p>")
             + section("Simulation logic", ul([
-                "<b>1. Target population:</b> 2022 population projected to the target year × coverage target.",
+                "<b>1. Target population:</b> population estimated at the end of the target year × coverage target.",
                 "<b>2. Maintenance first:</b> restore broken handpumps (assumed rate) and incomplete stand-alone posts, up to the canton's need. This is the cheapest option per person.",
                 "<b>3. New facilities:</b> the remaining need is covered by the chosen technology, based on each type's capacity (250 to 500 people).",
                 "<b>4. Upkeep:</b> each new facility receives an initial maintenance fund (FCFA 250,000, COSO reference).",

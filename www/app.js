@@ -105,11 +105,23 @@
   $(document).on("shiny:sessioninitialized", () => { send(); });
   // re-traduit les libelles re-rendus par le serveur (updates)
   $(document).on("shiny:value shiny:inputchanged", () => { setTimeout(translate, 0); });
+  // flash de l'encadre de recommandation : a l'arrivee sur l'onglet et a chaque nouveau calcul
+  function flashSignal() {
+    const s = document.getElementById("signal");
+    if (!s || s.offsetParent === null) return;
+    s.classList.remove("flash"); void s.offsetWidth; s.classList.add("flash");
+  }
+  $(document).on("shiny:value", (ev) => { if (ev.name === "reco_signal") setTimeout(flashSignal, 50); });
+  $(document).on("animationend", "#signal", function (ev) { if (ev.target === this) this.classList.remove("flash"); });
+  $(document).on("click", '.side-link[data-page="reco"]', () => setTimeout(flashSignal, 300));
+
   // indicateur de filtre actif
   $(document).on("shiny:inputchanged", (ev) => {
-    if (ev.name === "f_region" || ev.name === "f_pref") {
+    if (ev.name === "f_region" || ev.name === "f_pref" || ev.name === "f_date") {
       setTimeout(() => {
-        const on = ($("#f_region").val() || "") !== "" || ($("#f_pref").val() || "") !== "";
+        const first = $("#f_date option").first().val();
+        const on = ($("#f_region").val() || "") !== "" || ($("#f_pref").val() || "") !== "" ||
+                   (($("#f_date").val() || first) !== first);
         document.getElementById("filter-dot").classList.toggle("show", on);
       }, 0);
     }

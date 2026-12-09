@@ -37,7 +37,7 @@ proposé par défaut : variable d'environnement `HYDRO_FOND=clair|sombre|sat|osm
 | **Pression démographique** | Obj. 3 | Habitants par EPE, taux de desserte, déficit ; région, préfecture, commune ou canton |
 | **Risque d'inondation** | Obj. 4 | Grille de risque d'inondation (FRI, 1 km) croisée avec les ouvrages, ouvrages exposés par région et par type |
 | **Priorités territoriales** | Régions et cantons prioritaires | Score de priorité pondérable (5 critères), carte et classement des cantons |
-| **Recommandations & simulation** | Obj. 5 | Simulation d'investissement : maintenance puis forages neufs, budget, plan par canton (CSV), coûts unitaires et sources, recommandations |
+| **Recommandations & simulation** | Obj. 5 | Encadré de recommandation (flash à chaque nouveau calcul) avec le rapport PDF, simulation d'investissement : maintenance puis forages neufs, budget, cantons prioritaires, coûts unitaires et sources |
 
 Chaque onglet a un bouton **Détails** : contexte, méthode, constats calculés en direct et limites.
 Le bandeau du ministère reste **figé** en haut de l'écran. Le bouton **Filtres** du bandeau (après la langue et le thème)
@@ -57,7 +57,10 @@ Les cartes restent en Plotly (MapLibre). L'onglet Recommandations produit un **r
   pompe à motricité humaine = 250 ; borne-fontaine, PEA, forage solaire, château d'eau = 500 (soit 2 EPE).
 - **Repères internationaux :** OMS/UNICEF (ODD 6.1), point amélioré à 30 min maximum aller-retour ;
   Sphere, 250 pers./robinet, 500 pers./pompe manuelle, 500 m maximum.
-- **Population :** RGPH-5 2022 projetée à 2,4 %/an (2026 pour le diagnostic, horizon réglable pour la simulation).
+- **Population :** **estimation au mois près** à partir du RGPH-5 (novembre 2022) et d'une croissance de 2,4 %/an
+  appliquée au nombre de mois écoulés. Par défaut, le mois en cours : l'estimation se met à jour seule chaque mois.
+  Le panneau Filtres permet de choisir une autre date (de novembre 2022 au mois en cours). La simulation estime
+  la population à la fin de l'année cible.
 
 ## Coûts unitaires (FCFA), modifiables dans l'application
 

@@ -136,23 +136,7 @@ def build_pdf(p: dict, s: dict, sim, lang: str, scope: str, couts: dict) -> byte
 
     # --- message cle
     techno = tr(f"tech_{p['techno']}", lang)
-    if fr:
-        msg = (f"Pour porter la desserte théorique de <b>{s['taux_avant']:.0f} %</b> à <b>{s['taux_apres']:.0f} %</b> "
-               f"d'ici <b>{p['horizon']}</b> (objectif {p['objectif']} %), il faut investir environ "
-               f"<b>{n1(s['cout'] / 1e9, lang)} milliards FCFA</b> ({n0(s['cout'] / K.PARITE_EUR / 1e6)} M€) : "
-               f"<b>{n0(s['rehab'])}</b> réhabilitations et <b>{n0(s['neufs'])}</b> nouveaux ouvrages ({techno.lower()}), "
-               f"au bénéfice de <b>{n0(s['gain'])}</b> habitants dans {s['n_cantons']} cantons.")
-    else:
-        msg = (f"To raise theoretical coverage from <b>{s['taux_avant']:.0f}%</b> to <b>{s['taux_apres']:.0f}%</b> "
-               f"by <b>{p['horizon']}</b> (target {p['objectif']}%), an investment of about "
-               f"<b>FCFA {n1(s['cout'] / 1e9, lang)} billion</b> (EUR {n0(s['cout'] / K.PARITE_EUR / 1e6)} M) is needed: "
-               f"<b>{n0(s['rehab'])}</b> rehabilitations and <b>{n0(s['neufs'])}</b> new facilities ({techno.lower()}), "
-               f"benefiting <b>{n0(s['gain'])}</b> people in {s['n_cantons']} cantons.")
-    if p["budget"] and s["cout_total_besoin"] > s["cout"] + 1:
-        msg += (f" Le budget de {n1(p['budget'] / 1e9, lang)} Mds FCFA couvre une partie du besoin total "
-                f"({n1(s['cout_total_besoin'] / 1e9, lang)} Mds FCFA)." if fr else
-                f" The FCFA {n1(p['budget'] / 1e9, lang)} bn budget covers part of the total need "
-                f"(FCFA {n1(s['cout_total_besoin'] / 1e9, lang)} bn).")
+    msg = key_message(p, s, lang, techno)
     el += [Paragraph(msg, ST["key"])]
 
     # --- scenario
@@ -218,11 +202,11 @@ def build_pdf(p: dict, s: dict, sim, lang: str, scope: str, couts: dict) -> byte
     el.append(t)
     el.append(Spacer(1, 6))
     el.append(Paragraph(
-        ("Hypothèses : norme nationale 1 EPE = 250 habitants ; population RGPH-5 2022 projetée à 2,4 %/an ; maintenance "
+        ("Hypothèses : norme nationale 1 EPE = 250 habitants ; population RGPH-5 (novembre 2022) estimée à la fin de l'année cible avec une croissance de 2,4 %/an ; maintenance "
          "réalisée avant toute construction ; desserte théorique (capacité normative / population), hors branchements privés TdE. "
          "Taux de panne des PMH : revue Foster et al. (2019). Coûts « hypothèse » à valider avec les bordereaux officiels.")
         if fr else
-        ("Assumptions: national standard 1 WPE = 250 people; 2022 census projected at 2.4%/yr; maintenance done before any "
+        ("Assumptions: national standard 1 WPE = 250 people; RGPH-5 census (November 2022) population estimated at the end of the target year with 2.4%/yr growth; maintenance done before any "
          "construction; theoretical coverage (normative capacity / population), excluding private TdE connections. "
          "Handpump breakdown rate: Foster et al. (2019). Assumed costs to be validated with official price schedules."),
         ST["small"]))
@@ -266,3 +250,44 @@ def proposals(s, sim, lang) -> list[str]:
             f"<b>Regions to fund first</b>: {regs}.",
             f"<b>Protect</b> {n0(ex)} flood-exposed water points.",
             f"<b>Maintain</b>: a maintenance plan for every facility ({noplan:.0f}% of COSO boreholes have none)."]
+
+
+def key_message(p, s, lang, techno=None) -> str:
+    """Phrase-cle du rapport (aussi reprise en version courte dans le tableau de bord)."""
+    techno = techno or tr(f"tech_{p['techno']}", lang)
+    if lang == "fr":
+        msg = (f"Pour porter la desserte théorique de <b>{s['taux_avant']:.0f} %</b> à <b>{s['taux_apres']:.0f} %</b> "
+               f"d'ici <b>{p['horizon']}</b> (objectif {p['objectif']} %), il faut investir environ "
+               f"<b>{n1(s['cout'] / 1e9, lang)} milliards FCFA</b> ({n0(s['cout'] / K.PARITE_EUR / 1e6)} M€) : "
+               f"<b>{n0(s['rehab'])}</b> réhabilitations et <b>{n0(s['neufs'])}</b> nouveaux ouvrages ({techno.lower()}), "
+               f"au bénéfice de <b>{n0(s['gain'])}</b> habitants dans {s['n_cantons']} cantons.")
+        if p["budget"] and s["cout_total_besoin"] > s["cout"] + 1:
+            msg += (f" Le budget de {n1(p['budget'] / 1e9, lang)} Mds FCFA couvre une partie du besoin total "
+                    f"({n1(s['cout_total_besoin'] / 1e9, lang)} Mds FCFA).")
+        return msg
+    msg = (f"To raise theoretical coverage from <b>{s['taux_avant']:.0f}%</b> to <b>{s['taux_apres']:.0f}%</b> "
+           f"by <b>{p['horizon']}</b> (target {p['objectif']}%), an investment of about "
+           f"<b>FCFA {n1(s['cout'] / 1e9, lang)} billion</b> (EUR {n0(s['cout'] / K.PARITE_EUR / 1e6)} M) is needed: "
+           f"<b>{n0(s['rehab'])}</b> rehabilitations and <b>{n0(s['neufs'])}</b> new facilities ({techno.lower()}), "
+           f"benefiting <b>{n0(s['gain'])}</b> people in {s['n_cantons']} cantons.")
+    if p["budget"] and s["cout_total_besoin"] > s["cout"] + 1:
+        msg += (f" The FCFA {n1(p['budget'] / 1e9, lang)} bn budget covers part of the total need "
+                f"(FCFA {n1(s['cout_total_besoin'] / 1e9, lang)} bn).")
+    return msg
+
+
+def signal_message(p, s, sim, lang) -> str:
+    """Recommandation courte affichee dans l'encadre signal du tableau de bord."""
+    f = sim[sim["finance"] & (sim["cout_total"] > 0)]
+    top = [str(c) for c in f["canton"].head(3)]
+    if lang == "fr":
+        lieux = ", ".join(top[:-1]) + (" et " + top[-1] if len(top) > 1 else (top[0] if top else ""))
+        return (f"Investir <b>{n1(s['cout'] / 1e9, lang)} milliards FCFA</b> pour porter la desserte de "
+                f"<b>{s['taux_avant']:.0f} %</b> à <b>{s['taux_apres']:.0f} %</b> d'ici <b>{p['horizon']}</b> : "
+                f"réparer <b>{n0(s['rehab'])}</b> ouvrages et construire <b>{n0(s['neufs'])}</b> points d'eau, "
+                f"en commençant par {lieux}.")
+    lieux = ", ".join(top[:-1]) + (" and " + top[-1] if len(top) > 1 else (top[0] if top else ""))
+    return (f"Invest <b>FCFA {n1(s['cout'] / 1e9, lang)} billion</b> to raise coverage from "
+            f"<b>{s['taux_avant']:.0f}%</b> to <b>{s['taux_apres']:.0f}%</b> by <b>{p['horizon']}</b>: "
+            f"repair <b>{n0(s['rehab'])}</b> facilities and build <b>{n0(s['neufs'])}</b> water points, "
+            f"starting with {lieux}.")

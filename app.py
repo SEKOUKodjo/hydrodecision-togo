@@ -24,7 +24,7 @@ import data as D
 import details
 import maps as M
 import report
-from i18n import tr, mod, js_dict
+from i18n import tr, mod, js_dict, date_label
 
 WWW = Path(__file__).resolve().parent / "www"
 PLOT_CFG = {"displaylogo": False, "responsive": True, "scrollZoom": True,
@@ -118,6 +118,12 @@ def html_table(df: pd.DataFrame, cols: list[tuple[str, str, str]], lang: str, ma
                    f"<tbody>{''.join(rows)}</tbody></table></div>")
 
 
+def date_choices(lang):
+    return {f"{y}-{m:02d}": date_label(y, m, lang) for y, m in D.dates_estimation()}
+
+
+DATE_DEFAUT = "{}-{:02d}".format(*D.mois_courant())
+
 BASEMAPS = ("clair", "sombre", "sat", "osm", "aucun")
 
 
@@ -198,7 +204,8 @@ page_reco = ui.nav_panel(
     "reco",
     ui.div({"class": "panel sim-bar"},
            ui.div({"class": "sim-main"},
-                  ui.input_slider("sim_horizon", L("p_horizon"), 2026, 2035, 2030, step=1, sep=""),
+                  ui.input_slider("sim_horizon", L("p_horizon"), D.mois_courant()[0], D.mois_courant()[0] + 10,
+                                  max(2030, D.mois_courant()[0]), step=1, sep=""),
                   ui.input_slider("sim_objectif", L("p_objectif"), 50, 100, 100, step=5),
                   ui.input_select("sim_techno", L("p_techno"), {"mix": tr("tech_mix", "fr"), "pmh": tr("tech_pmh", "fr"),
                                                                "pv": tr("tech_pv", "fr"), "pea": tr("tech_pea", "fr")}),
@@ -212,12 +219,13 @@ page_reco = ui.nav_panel(
                                   ui.div(ui.input_checkbox("sim_protect", L("p_protect"), True),
                                          ui.input_checkbox("sim_excl_lome", L("p_excl_lome"), True))),
                            ui.div({"class": "sim-costs"}, *cost_inputs))),
+    ui.div({"class": "signal", "id": "signal"},
+           ui.div({"class": "signal-ic"}, icon_svg("bell")),
+           ui.div({"class": "signal-body"}, ui.div({"class": "signal-tag"}, L("signal_tag")), ui.output_ui("reco_signal")),
+           ui.download_button("dl_pdf", L("dl_pdf"), icon=icon_svg("file-pdf"), class_="btn-pdf")),
     ui.output_ui("reco_kpis"),
     ui.div({"class": "grid-2"}, card("g_invest_pie", ui.output_ui("reco_pie")), card("g_cout_region", ui.output_ui("reco_region"))),
-    card("g_propositions", ui.output_ui("reco_props"),
-         tools=ui.div({"class": "dl-group"},
-                      ui.download_button("dl_pdf", L("dl_pdf"), icon=icon_svg("file-pdf"), class_="btn-pdf"),
-                      ui.download_button("dl_plan", L("dl_csv"), icon=icon_svg("download"), class_="btn-dl"))),
+    card("g_propositions", ui.output_ui("reco_props")),
     card("g_plan", ui.output_ui("reco_plan")),
     ui.tags.details({"class": "panel adv-costs"}, ui.tags.summary(L("tout_voir")), ui.output_ui("reco_costs")),
     value="reco")
@@ -249,6 +257,7 @@ topbar = ui.tags.header(
     ui.div({"class": "filter-panel", "id": "filter-panel"},
            ui.input_select("f_region", L("f_region"), {"": "Toutes", **{r: r for r in D.REGIONS}}),
            ui.input_select("f_pref", L("f_prefecture"), {"": "Toutes"}),
+           ui.input_select("f_date", L("f_date"), date_choices("fr"), selected=DATE_DEFAUT),
            ui.input_action_button("f_reset", L("reset"), icon=icon_svg("rotate-left"), class_="btn-reset")),
 )
 
@@ -293,6 +302,26 @@ def server(input, output, session):
     lang = reactive.value("fr")
     theme = reactive.value("light")
 
+    def ym():
+        v = input.f_date() or ""
+        try:
+            y, m = v.split("-")
+            return int(y), int(m)
+        except ValueError:
+            return D.mois_courant()
+
+    def fact():
+        return D.facteur(*ym())
+
+    def AG(level, r=None, p=None):
+        return D.aggregate(level, r, p, fact=fact())
+
+    def NAT(r=None, p=None):
+        return D.national(r, p, fact=fact())
+
+    def PRIO(w, excl=True, r=None, p=None):
+        return D.priority(w, excl, r, p, fact=fact())
+
     @reactive.effect
     @reactive.event(input.lang)
     def _lang():
@@ -308,6 +337,7 @@ def server(input, output, session):
         ui.update_select("sim_techno", choices={k: tr(f"tech_{k}", lg) for k in ("mix", "pmh", "pv", "pea")},
                          selected=input.sim_techno())
         ui.update_select("f_region", choices={"": tr("f_toutes", lg), **{r: r for r in D.REGIONS}}, selected=input.f_region())
+        ui.update_select("f_date", choices=date_choices(lg), selected=input.f_date())
         ui.update_select("f_pref", choices={"": tr("f_toutes", lg), **dict(D.prefectures(input.f_region() or None))},
                          selected=input.f_pref())
         ui.update_checkbox_group("inon_layers", choices={"cells": tr("cellules_risque", lg), "pts": tr("points_exposes", lg)},
@@ -336,6 +366,7 @@ def server(input, output, session):
     def _reset():
         ui.update_select("f_region", selected="")
         ui.update_select("f_pref", selected="")
+        ui.update_select("f_date", selected=DATE_DEFAUT)
 
     def flt():
         return (input.f_region() or None), (input.f_pref() or None)
@@ -358,19 +389,19 @@ def server(input, output, session):
     def _details():
         pg = input.page() or "accueil"
         lg = lang.get()
-        ui.modal_show(ui.modal(ui.HTML(details.build(pg, lg)),
+        ui.modal_show(ui.modal(ui.HTML(details.build(pg, lg, ym())),
                                title=(("Détails : " if lg == "fr" else "Details: ") + tr(f"t_{pg}", lg)),
                                size="l", easy_close=True, footer=ui.modal_button(tr("close", lg))))
 
     @reactive.calc
     def prio_default():
-        return D.priority(D.DEFAULT_WEIGHTS, True)
+        return PRIO(D.DEFAULT_WEIGHTS, True)
 
     # ------------------------------------------------------------- ACCUEIL
     @render.ui
     def acc_kpis():
         lg = lang.get(); r, p = flt()
-        n = D.national(r, p)
+        n = NAT(r, p)
         pr = prio_default()
         if r:
             pr = pr[pr["region"] == r]
@@ -378,7 +409,7 @@ def server(input, output, session):
             pr = pr[pr["pref_key"] == p]
         crit = (pr["classe"] == "Critique").sum()
         return ui.div({"class": "kpis"},
-                      kpi(C.fmt(n["pop_ref"]), tr("k_pop", lg, y=K.ANNEE_REFERENCE), "users", "blue"),
+                      kpi(C.fmt(n["pop_ref"]), tr("k_pop", lg, y=date_label(*ym(), lg)), "users", "blue"),
                       kpi(C.fmt(n["n_eau"]), tr("k_points", lg), "faucet-drip", "teal"),
                       kpi(pct(n["taux"], lg), tr("k_desserte", lg), "droplet", "sky",
                           sub=f"{C.fmt(n['hab_epe'])} {tr('c_hab_epe', lg)}"),
@@ -388,13 +419,13 @@ def server(input, output, session):
     @render.ui
     def acc_bar():
         r, p = flt()
-        a = D.aggregate("prefecture" if r else "region", r, p)
+        a = AG("prefecture" if r else "region", r, p)
         return hc(C.bar_desserte(a, theme.get(), lang.get(), height=max(220, 34 * len(a) + 50)), lang.get())
 
     @render.ui
     def acc_acces():
         r, p = flt()
-        return hc(C.donut_acces(D.national(r, p), theme.get(), lang.get(), height=280), lang.get())
+        return hc(C.donut_acces(NAT(r, p), theme.get(), lang.get(), height=280), lang.get())
 
     @render.ui
     def acc_donut():
@@ -405,7 +436,7 @@ def server(input, output, session):
     def acc_map():
         r, p = flt(); lg = lang.get()
         lvl = "canton" if (r or p) else "prefecture"
-        a = D.aggregate(lvl, r, p)
+        a = AG(lvl, r, p)
         return plot(M.choropleth(a, lvl, "taux_desserte", tr("i_desserte", lg), theme.get(), lg, input.bm_acc(),
                                  height=700, scale="div", region=r, pref=p, cmin=0, cmax=100, hover_fmt=":.1f"))
 
@@ -482,12 +513,12 @@ def server(input, output, session):
     @reactive.calc
     def pres_agg():
         r, p = flt()
-        return D.aggregate(input.pres_level(), r, p)
+        return AG(input.pres_level(), r, p)
 
     @render.ui
     def pres_kpis():
         lg = lang.get(); r, p = flt()
-        n = D.national(r, p)
+        n = NAT(r, p)
         a = pres_agg()
         a = a[a["pop_ref"] > 0]
         sous = (a["hab_par_epe"].fillna(np.inf) > K.EPE_HAB).sum()
@@ -507,7 +538,7 @@ def server(input, output, session):
         lg = lang.get(); r, p = flt()
         lvl = input.pres_level()
         v = input.pres_indic()
-        a = D.aggregate("canton" if lvl == "commune" else lvl, r, p)
+        a = AG("canton" if lvl == "commune" else lvl, r, p)
         key, scale, hf = C.INDIC[v]
         fig = M.choropleth(a, lvl, v, tr(key, lg), theme.get(), lg, input.bm_pres(), height=540,
                            scale=scale, region=r, pref=p, cmin=0 if v == "taux_desserte" else None,
@@ -560,13 +591,13 @@ def server(input, output, session):
     def inon_map():
         r, p = flt()
         lay = input.inon_layers()
-        return plot(M.map_risque(D.aggregate("canton", r, p), D.filt_points(r, p), theme.get(), lang.get(), input.bm_inon(),
+        return plot(M.map_risque(AG("canton", r, p), D.filt_points(r, p), theme.get(), lang.get(), input.bm_inon(),
                                  r, p, show_cells="cells" in lay, show_pts="pts" in lay, height=600))
 
     @render.ui
     def inon_table():
         lg = lang.get(); r, p = flt()
-        a = D.aggregate("canton", r, p)
+        a = AG("canton", r, p)
         a = a[a["n_exposes"] > 0].sort_values("n_exposes", ascending=False)
         return html_table(a, [("canton", "c_canton", ""), ("prefecture", "c_pref", ""), ("region", "c_region", ""),
                               ("n_eau", "c_points", "int"), ("n_exposes", "c_exposes", "int"), ("part_exposes", "c_part", "pct"),
@@ -578,7 +609,7 @@ def server(input, output, session):
         w = {"deficit": input.w_deficit(), "pop": input.w_pop(), "risque": input.w_risque(),
              "fonct": input.w_fonct(), "durable": input.w_durable()}
         r, p = flt()
-        return D.priority(w, input.excl_lome(), r, p)
+        return PRIO(w, input.excl_lome(), r, p)
 
     @render.ui
     def prio_kpis():
@@ -630,7 +661,7 @@ def server(input, output, session):
     @reactive.calc
     def sim():
         r, p = flt()
-        pr = D.priority(D.DEFAULT_WEIGHTS, input.sim_excl_lome(), r, p)
+        pr = PRIO(D.DEFAULT_WEIGHTS, input.sim_excl_lome(), r, p)
         return D.simulate(sim_params(), pr)
 
     @render.ui
@@ -645,6 +676,12 @@ def server(input, output, session):
                       kpi(C.fmt(s["gain"]), tr("k_gain", lg), "users", "orange", sub=f"{s['n_cantons']} cantons"),
                       kpi(pct(s["taux_apres"], lg, 0), tr("k_apres", lg), "droplet", "green",
                           sub=f"{tr('k_avant', lg)} : {pct(s['taux_avant'], lg, 0)}"))
+
+    @render.ui
+    def reco_signal():
+        lg = lang.get()
+        d = sim()
+        return ui.HTML(report.signal_message(sim_params(), D.sim_summary(d), d, lg))
 
     @render.ui
     def reco_pie():
@@ -673,15 +710,6 @@ def server(input, output, session):
                               ("classe", "c_classe", ""), ("n_rehab", "c_rehab", "int"), ("n_neufs", "c_neufs", "int"),
                               ("cout_total", "c_cout", "M"), ("gain", "c_gain", "int")], lg, max_rows=15,
                           badge_col="classe")
-
-    @render.download(filename=lambda: f"hydrodecision_togo_plan_{input.sim_horizon()}.csv")
-    def dl_plan():
-        d = sim()
-        cols = ["rang", "region", "prefecture", "commune", "canton", "classe", "score", "pop_h", "cap_avant", "n_rehab",
-                "cout_rehab", "n_neufs", "cout_neufs", "n_protect", "cout_protect", "cout_total", "cumul", "gain", "finance"]
-        buf = io.StringIO()
-        d[cols].round(1).to_csv(buf, index=False, sep=";", encoding="utf-8")
-        yield "﻿" + buf.getvalue()
 
     @render.download(filename=lambda: f"hydrodecision_togo_simulation_{input.sim_horizon()}_{lang.get()}.pdf",
                      media_type="application/pdf")
