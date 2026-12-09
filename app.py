@@ -496,13 +496,11 @@ def server(input, output, session):
     def parc_table():
         lg = lang.get(); r, p = flt()
         pts = D.filt_points(r, p)
-        g = pts.groupby(["region", "prefecture"], observed=True)
-        t = pd.DataFrame({
-            "n_eau": g["eau_potable"].sum(),
-            "n_pea": g.apply(lambda d: (d["code"] == "PEA").sum()),
-            "n_ko": g.apply(lambda d: ((d["code"] == "PEA") & (d["fonctionnel"] == "Non")).sum()),
-            "n_ag": g.apply(lambda d: ((d["code"] == "AGENCE") & (d["fonctionnel"] == "Non")).sum()),
-        }).reset_index()
+        pts = pts.assign(is_pea=pts["code"] == "PEA", ko=(pts["code"] == "PEA") & (pts["fonctionnel"] == "Non"),
+                         ag=(pts["code"] == "AGENCE") & (pts["fonctionnel"] == "Non"))
+        t = (pts.groupby(["region", "prefecture"], observed=True)
+             .agg(n_eau=("eau_potable", "sum"), n_pea=("is_pea", "sum"), n_ko=("ko", "sum"), n_ag=("ag", "sum"))
+             .reset_index())
         t["pct_ko"] = np.where(t["n_pea"] > 0, t["n_ko"] / t["n_pea"] * 100, np.nan)
         t = t.sort_values("pct_ko", ascending=False)
         return html_table(t, [("region", "c_region", ""), ("prefecture", "c_pref", ""), ("n_eau", "c_points", "int"),

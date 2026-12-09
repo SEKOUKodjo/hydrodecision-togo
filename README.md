@@ -131,12 +131,42 @@ hydrodecision_togo/
 
 Le nom du ministère et les autres paramètres se modifient dans `config.py`.
 
-## Déploiement (shinyapps.io / Posit Connect)
+## Déploiement sur shinyapps.io
+
+Le paquet envoyé pèse environ 7 Mo : les données brutes et le script de traitement sont exclus, car l'application
+n'utilise que `data/processed`. Elle occupe environ 300 Mo de mémoire, ce qui convient à l'offre gratuite (1 Go).
+
+**1. Python 3.11** (version fixée par le fichier `.python-version`). Sous Windows, installez-le depuis python.org, puis :
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt rsconnect-python
+```
+
+macOS / Linux : `python3.11 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt rsconnect-python`
+
+**2. Relier votre compte** (une seule fois) : sur shinyapps.io, menu *Account > Tokens > Show > Show secret*,
+copiez la commande proposée, puis exécutez-la. Elle a cette forme :
 
 ```bash
-pip install rsconnect-python
-rsconnect deploy shiny . --name <compte> --title sad-eau-togo
+rsconnect add --account <compte> --name <compte> --token <TOKEN> --secret <SECRET>
 ```
+
+**3. Déployer** depuis le dossier `hydrodecision_togo` :
+
+```powershell
+.\deploy_shinyapps.ps1 <compte>        # Windows
+```
+
+```bash
+./deploy_shinyapps.sh <compte>         # macOS / Linux
+```
+
+L'application est alors en ligne à l'adresse `https://<compte>.shinyapps.io/hydrodecision-togo/`.
+Pour une mise à jour, relancez la même commande : la même adresse est conservée.
+
+**En cas de problème :** les journaux se trouvent sur shinyapps.io, dans *Applications > hydrodecision-togo > Logs*.
 
 Sources : geodata.gouv.tg, opendata.gouv.tg, RGPH-5 (INSEED 2022), Projet COSO (Banque mondiale),
 grille FRI 1 km, OCHA/HDX (limites administratives).

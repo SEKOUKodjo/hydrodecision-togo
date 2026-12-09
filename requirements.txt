@@ -1,15 +1,9 @@
-# SAD Eau Togo - dependances (teste avec Python 3.11 a 3.13)
-# --- application
+# HydroDecision Togo - dependances de l'application (deploiement shinyapps.io / Posit Connect)
+# Teste avec Python 3.11 a 3.13
 shiny>=1.2
-plotly>=6.1          # traces "map" (MapLibre, sans cle API) ; teste avec 7.2
-pandas>=2.0
+plotly>=6.1          # cartes MapLibre (sans cle API)
+pandas>=2.1
 numpy>=1.24
 pyarrow>=14          # lecture des fichiers .parquet
 faicons>=0.2
 reportlab>=4.0       # rapport PDF de simulation
-# --- pretraitement uniquement (python data_prep.py)
-openpyxl>=3.1
-unidecode>=1.3
-shapely>=2.0
-pyproj>=3.5
-scipy>=1.10
