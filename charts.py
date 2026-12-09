@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 import config as K
-from i18n import tr, cat, mod, GROUPE_LABEL  # noqa: F401  (GROUPE_LABEL reexporte)
+from i18n import tr, cat, mod, money_unit, GROUPE_LABEL  # noqa: F401  (GROUPE_LABEL reexporte)
 
 FONT = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
 
@@ -283,8 +283,9 @@ def pie_prio(prio, theme, lang, height=300):
 # ---------------------------------------------------------------------------
 def pie_invest(sim, theme, lang, height=300):
     f = sim[sim["finance"]]
-    unit = "Mds FCFA" if lang == "fr" else "FCFA bn"
-    vals = [f["cout_rehab"].sum() / 1e9, f["cout_neufs"].sum() / 1e9, f["cout_protect"].sum() / 1e9]
+    tot = [f["cout_rehab"].sum(), f["cout_neufs"].sum(), f["cout_protect"].sum()]
+    div, unit = money_unit(sum(tot), lang)
+    vals = [v / div for v in tot]
     labels = [tr("rehab", lang), tr("neufs", lang), tr("protect", lang)]
     cols = [K.CAT[theme][2], K.CAT[theme][0], K.CAT[theme][1]]
     keep = [i for i, v in enumerate(vals) if v > 0]
@@ -294,18 +295,21 @@ def pie_invest(sim, theme, lang, height=300):
     return o
 
 
-def bar_cout_region(sim, theme, lang, height=300):
+def bar_cout(sim, col, theme, lang, height=300, top=12):
+    """Investissement par territoire du niveau inferieur (col : region, prefecture, commune ou canton)."""
     f = sim[sim["finance"]]
     if f.empty or f["cout_total"].sum() == 0:
         return empty(theme, lang)
-    unit = " Mds FCFA" if lang == "fr" else " FCFA bn"
-    t = f.groupby("region")[["cout_rehab", "cout_neufs", "cout_protect"]].sum() / 1e9
-    t = t.loc[t.sum(axis=1).sort_values(ascending=False).index]
+    t = f.groupby(col)[["cout_rehab", "cout_neufs", "cout_protect"]].sum()
+    t = t.loc[t.sum(axis=1).sort_values(ascending=False).index].head(top)
+    div, unit = money_unit(t.sum(axis=1).max(), lang)
+    t = t / div
     series = [(tr(k, lang), t[c].round(2).values, K.CAT[theme][i]) for c, k, i in
               [("cout_rehab", "rehab", 2), ("cout_neufs", "neufs", 0), ("cout_protect", "protect", 1)] if t[c].sum() > 0]
-    o = stacked_bar(t.index, series, theme, lang, height)
-    o["tooltip"]["pointFormat"] = '<span style="color:{series.color}">●</span> {series.name} : <b>{point.y:,.1f}</b>' \
+    o = stacked_bar(t.index, series, theme, lang, max(height, 34 * len(t) + 90))
+    o["tooltip"]["pointFormat"] = '<span style="color:{series.color}">●</span> {series.name} : <b>{point.y:,.1f}</b> ' \
                                   + unit + "<br/>"
+    o["yAxis"]["title"] = {"text": unit, "style": {"color": K.INK[theme]["muted"]}}
     o["yAxis"]["stackLabels"] = {"enabled": True, "format": "{total:,.1f}",
                                  "style": {"color": K.INK[theme]["text"], "textOutline": "none"}}
     return o

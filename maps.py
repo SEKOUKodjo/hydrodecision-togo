@@ -69,8 +69,11 @@ def map_style(fig, basemap, theme, height, zoom=5.75, center=None):
     return fig
 
 
-def zoom_for(region, pref):
-    if pref:
+def zoom_for(region, pref, commune=None):
+    if commune:
+        sub = D.POINTS[D.POINTS["commune_key"] == commune]
+        z = 9.6
+    elif pref:
         sub = D.POINTS[D.POINTS["pref_key"] == pref]
         z = 8.3
     elif region:
@@ -86,7 +89,7 @@ def zoom_for(region, pref):
 
 def choropleth(agg: pd.DataFrame, level: str, value: str, label: str, theme, lang, basemap,
                height=480, scale="seq", region=None, pref=None, extra_traces=None, cmin=None, cmax=None,
-               hover_fmt=":,.0f"):
+               hover_fmt=":,.0f", commune=None):
     geo_level = "canton" if level in ("canton", "commune") else level
     d = agg.dropna(subset=[value])
     if d.empty:
@@ -112,7 +115,7 @@ def choropleth(agg: pd.DataFrame, level: str, value: str, label: str, theme, lan
         name=label, showlegend=False))
     for t in extra_traces or []:
         fig.add_trace(t)
-    zoom, center = zoom_for(region, pref)
+    zoom, center = zoom_for(region, pref, commune)
     return map_style(fig, basemap, theme, height, zoom, center)
 
 
@@ -137,16 +140,17 @@ def points_layers(pts: pd.DataFrame, theme, lang, groups=(0, 1, 2), size=5, only
     return traces
 
 
-def map_points(pts, theme, lang, basemap, groups, region, pref, height=520):
+def map_points(pts, theme, lang, basemap, groups, region, pref, height=520, commune=None):
     traces = points_layers(pts, theme, lang, groups, size=4 if len(pts) > 8000 else 6)
     if not traces:
         return empty(theme, lang, height)
     fig = go.Figure(traces)
-    zoom, center = zoom_for(region, pref)
+    zoom, center = zoom_for(region, pref, commune)
     return map_style(fig, basemap, theme, height, zoom, center)
 
 
-def map_risque(agg_c, pts, theme, lang, basemap, region, pref, show_cells=True, show_pts=True, height=540):
+def map_risque(agg_c, pts, theme, lang, basemap, region, pref, show_cells=True, show_pts=True, height=540,
+               commune=None):
     extra = []
     if show_cells:
         c = D.FRI_HI
@@ -164,5 +168,5 @@ def map_risque(agg_c, pts, theme, lang, basemap, region, pref, show_cells=True, 
     d = agg_c.copy()
     d["fri_aff"] = d["fri_moy"]
     fig = choropleth(d, "canton", "fri_aff", tr("i_fri", lang), theme, lang, basemap, height, scale="seq",
-                     region=region, pref=pref, extra_traces=extra, hover_fmt=":.4f")
+                     region=region, pref=pref, extra_traces=extra, hover_fmt=":.4f", commune=commune)
     return fig

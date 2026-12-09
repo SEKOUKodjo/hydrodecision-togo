@@ -9,6 +9,7 @@ T: dict[str, tuple[str, str]] = {
     # --- navigation
     "filtres": ("Filtres", "Filters"),
     "reset": ("Réinitialiser", "Reset"),
+    "f_commune": ("Commune", "Municipality"),
     "f_date": ("Date d'estimation de la population", "Population estimate date"),
     "signal_tag": ("Recommandation", "Recommendation"),
     "g_acces": ("Accès théorique de la population", "Theoretical access of the population"),
@@ -133,7 +134,7 @@ T: dict[str, tuple[str, str]] = {
     "p_cap_pea": ("Habitants par PEA / forage solaire", "People per stand-alone post / solar borehole"),
     "p_panne": ("PMH hors service (hypothèse, %)", "Handpumps out of order (assumption, %)"),
     "p_techno": ("Technologie des nouveaux ouvrages", "Technology for new facilities"),
-    "p_budget": ("Budget disponible (milliards FCFA, 0 = sans limite)", "Available budget (FCFA billion, 0 = no limit)"),
+    "p_budget": ("Budget disponible (millions FCFA, 0 = sans limite)", "Available budget (FCFA million, 0 = no limit)"),
     "p_protect": ("Protéger les ouvrages exposés aux inondations", "Protect flood-exposed facilities"),
     "p_couts_edit": ("Modifier les coûts unitaires (FCFA)", "Edit unit costs (FCFA)"),
     "tech_pmh": ("Forage + pompe manuelle", "Borehole + handpump"),
@@ -242,3 +243,32 @@ MOIS = {"fr": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
 
 def date_label(y: int, m: int, lang: str) -> str:
     return f"{MOIS[lang][m - 1]} {y}"
+
+
+def money(v: float, lang: str) -> str:
+    """Montant dans l'unite adaptee : milliards, millions ou FCFA."""
+    v = float(v or 0)
+    a = abs(v)
+    if a >= 1e9:
+        x, fr_u, en_u, dec = v / 1e9, "milliards FCFA", "billion", 1
+    elif a >= 1e6:
+        x, fr_u, en_u, dec = v / 1e6, "millions FCFA", "million", 0 if a >= 1e7 else 1
+    else:
+        x, fr_u, en_u, dec = v, "FCFA", "", 0
+    num = f"{x:,.{dec}f}".replace(",", " ")
+    if lang == "fr":
+        return f"{num.replace('.', ',')} {fr_u}"
+    return f"FCFA {num} {en_u}".strip()
+
+
+def money_unit(vmax: float, lang: str) -> tuple[float, str]:
+    """Diviseur et libelle d'axe adaptes au plus grand montant affiche."""
+    if vmax >= 1e9:
+        return 1e9, ("Mds FCFA" if lang == "fr" else "FCFA bn")
+    return 1e6, ("M FCFA" if lang == "fr" else "FCFA M")
+
+
+NIVEAU_LABEL = {"region": ("Région", "Region"), "prefecture": ("Préfecture", "Prefecture"),
+                "commune": ("Commune", "Municipality"), "canton": ("Canton", "Canton")}
+NIVEAU_PLURIEL = {"region": ("Régions", "Regions"), "prefecture": ("Préfectures", "Prefectures"),
+                  "commune": ("Communes", "Municipalities"), "canton": ("Cantons", "Cantons")}

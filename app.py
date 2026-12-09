@@ -24,7 +24,7 @@ import data as D
 import details
 import maps as M
 import report
-from i18n import tr, mod, js_dict, date_label
+from i18n import tr, mod, js_dict, date_label, money, NIVEAU_LABEL
 
 WWW = Path(__file__).resolve().parent / "www"
 PLOT_CFG = {"displaylogo": False, "responsive": True, "scrollZoom": True,
@@ -209,7 +209,7 @@ page_reco = ui.nav_panel(
                   ui.input_slider("sim_objectif", L("p_objectif"), 50, 100, 100, step=5),
                   ui.input_select("sim_techno", L("p_techno"), {"mix": tr("tech_mix", "fr"), "pmh": tr("tech_pmh", "fr"),
                                                                "pv": tr("tech_pv", "fr"), "pea": tr("tech_pea", "fr")}),
-                  ui.input_slider("sim_budget", L("p_budget"), 0, 120, 0, step=5)),
+                  ui.input_numeric("sim_budget", L("p_budget"), 0, min=0, step=100)),
            ui.tags.details({"class": "adv"}, ui.tags.summary(icon_svg("sliders"), L("p_avances")),
                            ui.div({"class": "sim-adv"},
                                   ui.input_slider("sim_cap_pmh", L("p_cap_pmh"), K.CAP_MIN, K.CAP_MAX, K.CAPACITE_DEFAUT["PMH"], step=25),
@@ -223,8 +223,11 @@ page_reco = ui.nav_panel(
            ui.div({"class": "signal-ic"}, icon_svg("bell")),
            ui.div({"class": "signal-body"}, ui.div({"class": "signal-tag"}, L("signal_tag")), ui.output_ui("reco_signal")),
            ui.download_button("dl_pdf", L("dl_pdf"), icon=icon_svg("file-pdf"), class_="btn-pdf")),
+    ui.output_ui("reco_note"),
     ui.output_ui("reco_kpis"),
-    ui.div({"class": "grid-2"}, card("g_invest_pie", ui.output_ui("reco_pie")), card("g_cout_region", ui.output_ui("reco_region"))),
+    ui.div({"class": "grid-2"}, card("g_invest_pie", ui.output_ui("reco_pie")),
+           ui.div({"class": "panel"}, ui.div({"class": "card-head"}, ui.h3(ui.output_text("reco_region_title", inline=True))),
+                  ui.output_ui("reco_region"))),
     card("g_propositions", ui.output_ui("reco_props")),
     card("g_plan", ui.output_ui("reco_plan")),
     ui.tags.details({"class": "panel adv-costs"}, ui.tags.summary(L("tout_voir")), ui.output_ui("reco_costs")),
@@ -257,6 +260,7 @@ topbar = ui.tags.header(
     ui.div({"class": "filter-panel", "id": "filter-panel"},
            ui.input_select("f_region", L("f_region"), {"": "Toutes", **{r: r for r in D.REGIONS}}),
            ui.input_select("f_pref", L("f_prefecture"), {"": "Toutes"}),
+           ui.input_select("f_com", L("f_commune"), {"": "Toutes"}),
            ui.input_select("f_date", L("f_date"), date_choices("fr"), selected=DATE_DEFAUT),
            ui.input_action_button("f_reset", L("reset"), icon=icon_svg("rotate-left"), class_="btn-reset")),
 )
@@ -313,14 +317,46 @@ def server(input, output, session):
     def fact():
         return D.facteur(*ym())
 
+    def com():
+        return input.f_com() or None
+
     def AG(level, r=None, p=None):
-        return D.aggregate(level, r, p, fact=fact())
+        return D.aggregate(level, r, p, fact=fact(), commune=com())
 
     def NAT(r=None, p=None):
-        return D.national(r, p, fact=fact())
+        return D.national(r, p, fact=fact(), commune=com())
 
     def PRIO(w, excl=True, r=None, p=None):
-        return D.priority(w, excl, r, p, fact=fact())
+        return D.priority(w, excl and not cible_lome(), r, p, fact=fact(), commune=com())
+
+    def FP(r=None, p=None):
+        return D.filt_points(r, p, commune=com())
+
+    def FC(r=None, p=None):
+        return D.filt_cantons(r, p, commune=com())
+
+    def cible_lome():
+        """Le filtre vise le Grand Lome : il est alors inclus dans les calculs."""
+        p = input.f_pref() or (D.commune_pref(com()) if com() else None)
+        return p in K.GRAND_LOME
+
+    def niveau_inf():
+        r, p = flt()
+        return "canton" if com() else "commune" if p else "prefecture" if r else "region"
+
+    def territoire(lg):
+        r, p = flt()
+        c = com()
+        if c:
+            n = D.COMMUNE_LABEL.get(c, c)
+            return f"Commune {n}" if lg == "fr" else f"{n} municipality"
+        if p:
+            n = D.PREF_LABEL.get(p, p)
+            return f"Préfecture de {n}" if lg == "fr" else f"{n} prefecture"
+        if r:
+            return f"Région {'des ' if r in ('Savanes', 'Plateaux') else 'de la ' if r in ('Kara',) else ''}{r}" \
+                if lg == "fr" else f"{r} region"
+        return "Togo"
 
     @reactive.effect
     @reactive.event(input.lang)
@@ -338,6 +374,9 @@ def server(input, output, session):
                          selected=input.sim_techno())
         ui.update_select("f_region", choices={"": tr("f_toutes", lg), **{r: r for r in D.REGIONS}}, selected=input.f_region())
         ui.update_select("f_date", choices=date_choices(lg), selected=input.f_date())
+        ui.update_select("f_com", choices={"": tr("f_toutes", lg),
+                                           **dict(D.communes(input.f_region() or None, input.f_pref() or None))},
+                         selected=input.f_com())
         ui.update_select("f_pref", choices={"": tr("f_toutes", lg), **dict(D.prefectures(input.f_region() or None))},
                          selected=input.f_pref())
         ui.update_checkbox_group("inon_layers", choices={"cells": tr("cellules_risque", lg), "pts": tr("points_exposes", lg)},
@@ -358,7 +397,15 @@ def server(input, output, session):
     @reactive.effect
     @reactive.event(input.f_region)
     def _pref_choices():
-        ui.update_select("f_pref", choices={"": tr("f_toutes", lang.get()), **dict(D.prefectures(input.f_region() or None))},
+        r = input.f_region() or None
+        ui.update_select("f_pref", choices={"": tr("f_toutes", lang.get()), **dict(D.prefectures(r))}, selected="")
+        ui.update_select("f_com", choices={"": tr("f_toutes", lang.get()), **dict(D.communes(r))}, selected="")
+
+    @reactive.effect
+    @reactive.event(input.f_pref)
+    def _com_choices():
+        ui.update_select("f_com", choices={"": tr("f_toutes", lang.get()),
+                                           **dict(D.communes(input.f_region() or None, input.f_pref() or None))},
                          selected="")
 
     @reactive.effect
@@ -366,21 +413,24 @@ def server(input, output, session):
     def _reset():
         ui.update_select("f_region", selected="")
         ui.update_select("f_pref", selected="")
+        ui.update_select("f_com", selected="")
         ui.update_select("f_date", selected=DATE_DEFAUT)
 
     def flt():
         return (input.f_region() or None), (input.f_pref() or None)
 
+    def nom_fichier():
+        import unicodedata
+        t = unicodedata.normalize("NFKD", territoire("fr")).encode("ascii", "ignore").decode()
+        return re.sub(r"[^A-Za-z0-9]+", "_", t).strip("_").lower()
+
     def scope_label():
-        r, p = flt()
-        if p:
-            return D.PREF_LABEL.get(p, p)
-        return r or "Togo"
+        return territoire(lang.get())
 
     @render.ui
     def filter_chip():
         r, p = flt()
-        if not r and not p:
+        if not r and not p and not com():
             return None
         return ui.span({"class": "chip-filter"}, icon_svg("filter"), scope_label())
 
@@ -419,7 +469,8 @@ def server(input, output, session):
     @render.ui
     def acc_bar():
         r, p = flt()
-        a = AG("prefecture" if r else "region", r, p)
+        a = AG(niveau_inf(), r, p)
+        a = a.sort_values("taux_desserte").head(15)
         return hc(C.bar_desserte(a, theme.get(), lang.get(), height=max(220, 34 * len(a) + 50)), lang.get())
 
     @render.ui
@@ -430,21 +481,21 @@ def server(input, output, session):
     @render.ui
     def acc_donut():
         r, p = flt()
-        return hc(C.donut_compo(D.filt_points(r, p), theme.get(), lang.get(), height=300), lang.get())
+        return hc(C.donut_compo(FP(r, p), theme.get(), lang.get(), height=300), lang.get())
 
     @render.ui
     def acc_map():
         r, p = flt(); lg = lang.get()
-        lvl = "canton" if (r or p) else "prefecture"
+        lvl = "canton" if (r or p or com()) else "prefecture"
         a = AG(lvl, r, p)
         return plot(M.choropleth(a, lvl, "taux_desserte", tr("i_desserte", lg), theme.get(), lg, input.bm_acc(),
-                                 height=700, scale="div", region=r, pref=p, cmin=0, cmax=100, hover_fmt=":.1f"))
+                                 height=700, scale="div", region=r, pref=p, commune=com(), cmin=0, cmax=100, hover_fmt=":.1f"))
 
     # ------------------------------------------------------------- PARC
     @render.ui
     def parc_kpis():
         lg = lang.get(); r, p = flt()
-        pts = D.filt_points(r, p)
+        pts = FP(r, p)
         pea = pts[pts["code"] == "PEA"]
         ok = (pea["fonctionnel"] == "Oui").sum()
         ko = (pea["fonctionnel"] == "Non").sum()
@@ -462,23 +513,24 @@ def server(input, output, session):
     @render.ui
     def parc_types():
         r, p = flt()
-        return hc(C.bar_types_region(D.filt_points(r, p), theme.get(), lang.get(), height=300), lang.get())
+        return hc(C.bar_types_region(FP(r, p), theme.get(), lang.get(), height=300), lang.get())
 
     @render.ui
     def parc_pea():
         r, p = flt()
-        return hc(C.pie_pea(D.filt_points(r, p), theme.get(), lang.get(), height=300), lang.get())
+        return hc(C.pie_pea(FP(r, p), theme.get(), lang.get(), height=300), lang.get())
 
     @render.ui
     def parc_map():
         r, p = flt()
         groups = tuple(int(g) for g in input.parc_layers())
-        return plot(M.map_points(D.filt_points(r, p), theme.get(), lang.get(), input.bm_parc(), groups, r, p, height=600))
+        return plot(M.map_points(FP(r, p), theme.get(), lang.get(), input.bm_parc(), groups, r, p, height=600,
+                                    commune=com()))
 
     @render.ui
     def parc_org():
         r, p = flt()
-        return hc(C.pie_organisme(D.filt_points(r, p), theme.get(), lang.get(), height=300), lang.get())
+        return hc(C.pie_organisme(FP(r, p), theme.get(), lang.get(), height=300), lang.get())
 
     def coso_f():
         r, _ = flt()
@@ -495,7 +547,7 @@ def server(input, output, session):
     @render.ui
     def parc_table():
         lg = lang.get(); r, p = flt()
-        pts = D.filt_points(r, p)
+        pts = FP(r, p)
         pts = pts.assign(is_pea=pts["code"] == "PEA", ko=(pts["code"] == "PEA") & (pts["fonctionnel"] == "Non"),
                          ag=(pts["code"] == "AGENCE") & (pts["fonctionnel"] == "Non"))
         t = (pts.groupby(["region", "prefecture"], observed=True)
@@ -539,7 +591,7 @@ def server(input, output, session):
         a = AG("canton" if lvl == "commune" else lvl, r, p)
         key, scale, hf = C.INDIC[v]
         fig = M.choropleth(a, lvl, v, tr(key, lg), theme.get(), lg, input.bm_pres(), height=540,
-                           scale=scale, region=r, pref=p, cmin=0 if v == "taux_desserte" else None,
+                           scale=scale, region=r, pref=p, commune=com(), cmin=0 if v == "taux_desserte" else None,
                            cmax=100 if v == "taux_desserte" else None, hover_fmt=hf)
         note = ui.div({"class": "map-note"}, tr("commune_map", lg)) if lvl == "commune" else None
         return ui.TagList(note, plot(fig))
@@ -563,10 +615,10 @@ def server(input, output, session):
     @render.ui
     def inon_kpis():
         lg = lang.get(); r, p = flt()
-        pts = D.filt_points(r, p)
+        pts = FP(r, p)
         eau = pts[pts["eau_potable"]]
         ex = eau[eau["expose"]]
-        c = D.filt_cantons(r, p)
+        c = FC(r, p)
         n_c = (c["fri_max"] >= D.META["fri_seuils"]["p99"]).sum()
         return ui.div({"class": "kpis"},
                       kpi(C.fmt(len(ex)), tr("k_exposes", lg), "house-flood-water", "blue",
@@ -578,19 +630,20 @@ def server(input, output, session):
     @render.ui
     def inon_pie():
         r, p = flt()
-        return hc(C.pie_risque(D.filt_points(r, p), theme.get(), lang.get(), height=300), lang.get())
+        return hc(C.pie_risque(FP(r, p), theme.get(), lang.get(), height=300), lang.get())
 
     @render.ui
     def inon_region():
         r, p = flt()
-        return hc(C.bar_risque_region(D.filt_points(r, p), theme.get(), lang.get(), height=300), lang.get())
+        return hc(C.bar_risque_region(FP(r, p), theme.get(), lang.get(), height=300), lang.get())
 
     @render.ui
     def inon_map():
         r, p = flt()
         lay = input.inon_layers()
-        return plot(M.map_risque(AG("canton", r, p), D.filt_points(r, p), theme.get(), lang.get(), input.bm_inon(),
-                                 r, p, show_cells="cells" in lay, show_pts="pts" in lay, height=600))
+        return plot(M.map_risque(AG("canton", r, p), FP(r, p), theme.get(), lang.get(), input.bm_inon(),
+                                 r, p, show_cells="cells" in lay, show_pts="pts" in lay, height=600,
+                                 commune=com()))
 
     @render.ui
     def inon_table():
@@ -644,7 +697,7 @@ def server(input, output, session):
         d = prio().copy()
         d["nom"] = d["canton"]
         return plot(M.choropleth(d, "canton", "score", tr("i_score", lg), theme.get(), lg, input.bm_prio(), height=660,
-                                 scale="prio", region=r, pref=p, cmin=0, cmax=100, hover_fmt=":.0f"))
+                                 scale="prio", region=r, pref=p, commune=com(), cmin=0, cmax=100, hover_fmt=":.0f"))
 
     # ------------------------------------------------------------- RECOMMANDATIONS
     def couts():
@@ -653,7 +706,7 @@ def server(input, output, session):
     def sim_params():
         return dict(horizon=input.sim_horizon(), objectif=input.sim_objectif(), cap_pmh=input.sim_cap_pmh(),
                     cap_bf=input.sim_cap_bf(), cap_pea=input.sim_cap_pea(), panne=input.sim_panne(),
-                    techno=input.sim_techno(), budget=input.sim_budget() * 1e9, protect=input.sim_protect(),
+                    techno=input.sim_techno(), budget=(input.sim_budget() or 0) * 1e6, protect=input.sim_protect(),
                     excl_lome=input.sim_excl_lome(), couts=couts())
 
     @reactive.calc
@@ -666,9 +719,9 @@ def server(input, output, session):
     def reco_kpis():
         lg = lang.get()
         s = D.sim_summary(sim())
-        val = (f"{s['cout'] / 1e9:.1f}".replace(".", ",") + " Mds FCFA") if lg == "fr" else f"FCFA {s['cout'] / 1e9:.1f} bn"
+        eur = money(s["cout"] / K.PARITE_EUR, lg).replace("FCFA", "€" if lg == "fr" else "EUR")
         return ui.div({"class": "kpis kpis-row"},
-                      kpi(val, tr("k_invest", lg), "coins", "blue", sub=f"{C.fmt(s['cout'] / K.PARITE_EUR / 1e6)} M€"),
+                      kpi(money(s["cout"], lg), tr("k_invest", lg), "coins", "blue", sub=eur),
                       kpi(C.fmt(s["rehab"]), tr("k_rehab", lg), "screwdriver-wrench", "teal"),
                       kpi(C.fmt(s["neufs"]), tr("k_nouveaux", lg), "faucet-drip", "sky"),
                       kpi(C.fmt(s["gain"]), tr("k_gain", lg), "users", "orange", sub=f"{s['n_cantons']} cantons"),
@@ -679,7 +732,26 @@ def server(input, output, session):
     def reco_signal():
         lg = lang.get()
         d = sim()
-        return ui.HTML(report.signal_message(sim_params(), D.sim_summary(d), d, lg))
+        txt, ok = report.signal_message(sim_params(), D.sim_summary(d), d, lg, territoire(lg))
+        txt = txt[0].upper() + txt[1:] if txt and txt[0] != "<" else txt
+        return ui.TagList(ui.HTML(txt), ui.tags.script(
+            f"document.getElementById('signal').classList.toggle('ok', {str(ok).lower()});"))
+
+    @render.ui
+    def reco_note():
+        lg = lang.get()
+        if not cible_lome():
+            return None
+        return ui.div({"class": "note-lome"}, icon_svg("circle-info"), ui.span(
+            "Le Grand Lomé est surtout desservi par des branchements TdE absents des données : montant à interpréter "
+            "avec prudence." if lg == "fr" else
+            "Greater Lomé is mainly served by TdE connections missing from the data: interpret this amount with caution."))
+
+    @render.text
+    def reco_region_title():
+        lg = lang.get()
+        niv = NIVEAU_LABEL[niveau_inf()][0 if lg == "fr" else 1].lower()
+        return f"Investissement par {niv}" if lg == "fr" else f"Investment by {niv}"
 
     @render.ui
     def reco_pie():
@@ -687,13 +759,13 @@ def server(input, output, session):
 
     @render.ui
     def reco_region():
-        return hc(C.bar_cout_region(sim(), theme.get(), lang.get(), height=300), lang.get())
+        return hc(C.bar_cout(sim(), niveau_inf(), theme.get(), lang.get(), height=300), lang.get())
 
     @render.ui
     def reco_props():
         lg = lang.get()
         d = sim()
-        items = report.proposals(D.sim_summary(d), d, lg)
+        items = report.proposals(D.sim_summary(d), d, lg, niveau_inf())
         icons = ["screwdriver-wrench", "faucet-drip", "map-location-dot", "house-flood-water", "clipboard-check"]
         return ui.div({"class": "props"}, *[ui.div({"class": "prop"}, ui.div({"class": "prop-ic"}, icon_svg(ic)),
                                                    ui.div({"class": "prop-txt"}, ui.HTML(t)))
@@ -709,11 +781,17 @@ def server(input, output, session):
                               ("cout_total", "c_cout", "M"), ("gain", "c_gain", "int")], lg, max_rows=15,
                           badge_col="classe")
 
-    @render.download(filename=lambda: f"hydrodecision_togo_simulation_{input.sim_horizon()}_{lang.get()}.pdf",
+    @render.download(filename=lambda: f"hydrodecision_togo_simulation_{nom_fichier()}_{input.sim_horizon()}_{lang.get()}.pdf",
                      media_type="application/pdf")
     def dl_pdf():
         d = sim()
-        yield report.build_pdf(sim_params(), D.sim_summary(d), d, lang.get(), scope_label(), couts())
+        lg = lang.get()
+        note = None
+        if cible_lome():
+            note = ("Le Grand Lomé est surtout desservi par des branchements TdE absents des données : montants à "
+                    "interpréter avec prudence." if lg == "fr" else
+                    "Greater Lomé is mainly served by TdE connections missing from the data: interpret with caution.")
+        yield report.build_pdf(sim_params(), D.sim_summary(d), d, lg, territoire(lg), couts(), niveau_inf(), note)
 
     @render.ui
     def reco_costs():

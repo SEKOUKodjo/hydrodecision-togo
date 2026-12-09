@@ -37,11 +37,12 @@ proposé par défaut : variable d'environnement `HYDRO_FOND=clair|sombre|sat|osm
 | **Pression démographique** | Obj. 3 | Habitants par EPE, taux de desserte, déficit ; région, préfecture, commune ou canton |
 | **Risque d'inondation** | Obj. 4 | Grille de risque d'inondation (FRI, 1 km) croisée avec les ouvrages, ouvrages exposés par région et par type |
 | **Priorités territoriales** | Régions et cantons prioritaires | Score de priorité pondérable (5 critères), carte et classement des cantons |
-| **Recommandations & simulation** | Obj. 5 | Encadré de recommandation (flash à chaque nouveau calcul) avec le rapport PDF, simulation d'investissement : maintenance puis forages neufs, budget, cantons prioritaires, coûts unitaires et sources |
+| **Recommandations & simulation** | Obj. 5 | Encadré de recommandation (flash à chaque nouveau calcul, vert si le besoin est déjà couvert) avec le rapport PDF du territoire filtré ; montants en milliards, millions ou FCFA selon l'ordre de grandeur ; investissement détaillé au niveau inférieur (région > préfecture > commune > canton) ; simulation d'investissement : maintenance puis forages neufs, budget, cantons prioritaires, coûts unitaires et sources |
 
 Chaque onglet a un bouton **Détails** : contexte, méthode, constats calculés en direct et limites.
 Le bandeau du ministère reste **figé** en haut de l'écran. Le bouton **Filtres** du bandeau (après la langue et le thème)
-ouvre le panneau Région / Préfecture, qui s'applique à tous les onglets ; un point orange signale un filtre actif.
+ouvre le panneau **Région / Préfecture / Commune** (listes liées) et **date d'estimation**, qui s'appliquent à tous
+les onglets ; un point orange signale un filtre actif. Un maire peut ainsi consulter le besoin de sa commune.
 
 Les graphiques utilisent **Highcharts** (anneaux, camemberts, barres) : un clic sur une modalité de la légende la masque.
 Les cartes restent en Plotly (MapLibre). L'onglet Recommandations produit un **rapport PDF** décrivant le scénario choisi

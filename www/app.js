@@ -117,10 +117,10 @@
 
   // indicateur de filtre actif
   $(document).on("shiny:inputchanged", (ev) => {
-    if (ev.name === "f_region" || ev.name === "f_pref" || ev.name === "f_date") {
+    if (["f_region", "f_pref", "f_com", "f_date"].includes(ev.name)) {
       setTimeout(() => {
         const first = $("#f_date option").first().val();
-        const on = ($("#f_region").val() || "") !== "" || ($("#f_pref").val() || "") !== "" ||
+        const on = ($("#f_region").val() || "") !== "" || ($("#f_pref").val() || "") !== "" || ($("#f_com").val() || "") !== "" ||
                    (($("#f_date").val() || first) !== first);
         document.getElementById("filter-dot").classList.toggle("show", on);
       }, 0);

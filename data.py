@@ -5,6 +5,7 @@ priorite, simulation d'investissement). Tout est vectorise : < 50 ms.
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -71,6 +72,15 @@ def dates_estimation() -> list[tuple[int, int]]:
     return out[::-1]
 
 CANTONS["n_pea_fonct"] = CANTONS["n_pea"] - CANTONS["n_pea_nonfonct"]
+# commune de chaque ouvrage (via son canton) et libelles des communes
+_c2com = CANTONS.set_index(["pref_key", "canton_key"])["commune_key"].to_dict()
+POINTS["commune_key"] = [_c2com.get((p, c)) for p, c in zip(POINTS["pref_key"], POINTS["canton_key"])]
+_PREF_LAB = CANTONS.groupby("pref_key")["prefecture"].first().to_dict()
+COMMUNE_LABEL = {}
+for _k, _pk in CANTONS.dropna(subset=["commune_key"]).groupby("commune_key")["pref_key"].first().items():
+    _num = re.search(r"(\d+)$", _k)
+    COMMUNE_LABEL[_k] = f"{_PREF_LAB.get(_pk, _pk.title())} {_num.group(1)}" if _num else _k.title()
+CANTONS["commune"] = CANTONS["commune_key"].map(COMMUNE_LABEL)
 CANTONS["grand_lome"] = CANTONS["pref_key"].isin(K.GRAND_LOME)
 POINTS["grand_lome"] = POINTS["pref_key"].isin(K.GRAND_LOME)
 
@@ -83,8 +93,25 @@ def prefectures(region: str | None) -> list[tuple[str, str]]:
 # ---------------------------------------------------------------------------
 # Filtres
 # ---------------------------------------------------------------------------
-def filt_cantons(region=None, pref=None, fact=None) -> pd.DataFrame:
+def communes(region=None, pref=None) -> list[tuple[str, str]]:
+    d = CANTONS.dropna(subset=["commune_key"])
+    if region:
+        d = d[d["region"] == region]
+    if pref:
+        d = d[d["pref_key"] == pref]
+    keys = d["commune_key"].unique()
+    return sorted(((k, COMMUNE_LABEL.get(k, k.title())) for k in keys), key=lambda x: x[1])
+
+
+def commune_pref(commune):
+    d = CANTONS[CANTONS["commune_key"] == commune]
+    return d["pref_key"].iat[0] if len(d) else None
+
+
+def filt_cantons(region=None, pref=None, fact=None, commune=None) -> pd.DataFrame:
     d = CANTONS.assign(pop_ref=CANTONS["pop_2022"] * (fact or facteur_courant()))
+    if commune:
+        d = d[d["commune_key"] == commune]
     if region:
         d = d[d["region"] == region]
     if pref:
@@ -92,8 +119,10 @@ def filt_cantons(region=None, pref=None, fact=None) -> pd.DataFrame:
     return d
 
 
-def filt_points(region=None, pref=None) -> pd.DataFrame:
+def filt_points(region=None, pref=None, commune=None) -> pd.DataFrame:
     d = POINTS
+    if commune:
+        d = d[d["commune_key"] == commune]
     if region:
         d = d[d["region"] == region]
     if pref:
@@ -119,10 +148,10 @@ def indicators(df: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
-def aggregate(level: str, region=None, pref=None, fact=None) -> pd.DataFrame:
+def aggregate(level: str, region=None, pref=None, fact=None, commune=None) -> pd.DataFrame:
     """level in region|prefecture|commune|canton. Ajoute les ouvrages non
     rattaches a un canton aux niveaux prefecture et region."""
-    c = filt_cantons(region, pref, fact)
+    c = filt_cantons(region, pref, fact, commune)
     if level == "canton":
         d = c.copy()
         d["nom"] = d["canton"]
@@ -133,7 +162,7 @@ def aggregate(level: str, region=None, pref=None, fact=None) -> pd.DataFrame:
     agg = {k: "sum" for k in SUM_COLS}
     agg["fri_moy"] = "mean"
     d = c.groupby(keys, as_index=False).agg(agg)
-    if level in ("region", "prefecture"):
+    if level in ("region", "prefecture") and not commune:
         h = HORS.copy()
         h["region"] = h["pref_key"].map(PREF_REGION)
         if region:
@@ -152,14 +181,14 @@ def aggregate(level: str, region=None, pref=None, fact=None) -> pd.DataFrame:
         d["nom"] = d["pref_key"].map(PREF_LABEL)
         d["geo_id"] = d["pref_key"]
     else:
-        d["nom"] = d["commune_key"].str.title()
+        d["nom"] = d["commune_key"].map(COMMUNE_LABEL)
         d["prefecture"] = d["pref_key"].map(PREF_LABEL)
         d["geo_id"] = d["commune_key"]
     return indicators(d)
 
 
-def national(region=None, pref=None, fact=None) -> dict:
-    d = aggregate("region", region, pref, fact)
+def national(region=None, pref=None, fact=None, commune=None) -> dict:
+    d = aggregate("region", region, pref, fact, commune)
     s = d[SUM_COLS].sum()
     cap = s["capacite_fonct"]
     return {
@@ -178,7 +207,7 @@ def pct_rank(s: pd.Series) -> pd.Series:
     return s.rank(pct=True, method="average").fillna(0)
 
 
-def priority(weights: dict, excl_lome: bool = True, region=None, pref=None, fact=None) -> pd.DataFrame:
+def priority(weights: dict, excl_lome: bool = True, region=None, pref=None, fact=None, commune=None) -> pd.DataFrame:
     d = aggregate("canton", fact=fact)  # score calcule a l'echelle nationale, puis filtre
     if excl_lome:
         d = d[~d["grand_lome"]]
@@ -204,6 +233,8 @@ def priority(weights: dict, excl_lome: bool = True, region=None, pref=None, fact
         d = d[d["region"] == region]
     if pref:
         d = d[d["pref_key"] == pref]
+    if commune:
+        d = d[d["commune_key"] == commune]
     return d.sort_values("score", ascending=False)
 
 
@@ -258,7 +289,16 @@ def simulate(p: dict, prio: pd.DataFrame) -> pd.DataFrame:
     d = d.sort_values("score", ascending=False)
     d["cumul"] = d["cout_total"].cumsum()
     budget = p["budget"]
-    d["finance"] = True if not budget else d["cumul"] <= budget
+    if not budget:
+        d["finance"] = True
+    else:
+        # financement dans l'ordre de priorite ; un canton trop cher est saute au profit des suivants
+        reste, fin = budget, []
+        for c in d["cout_total"].values:
+            ok = c <= reste
+            fin.append(bool(ok))
+            reste -= c if ok else 0
+        d["finance"] = fin
     return d
 
 
@@ -272,4 +312,5 @@ def sim_summary(d: pd.DataFrame) -> dict:
         "gain": f["gain"].sum(), "taux_avant": avant / pop * 100 if pop else 0,
         "taux_apres": apres / pop * 100 if pop else 0, "n_cantons": int((f["cout_total"] > 0).sum()),
         "cout_total_besoin": d["cout_total"].sum(),
+        "rehab_besoin": d["n_rehab"].sum(), "neufs_besoin": d["n_neufs"].sum(),
     }
