@@ -1,0 +1,310 @@
+"""
+Graphiques Highcharts (interactifs : un clic sur une modalite de la legende
+la masque). Formes simples et lisibles par tous : anneaux, camemberts, barres.
+Chaque fonction renvoie un dictionnaire d'options Highcharts.
+"""
+from __future__ import annotations
+
+import copy
+
+import numpy as np
+import pandas as pd
+
+import config as K
+from i18n import tr, cat, mod, GROUPE_LABEL  # noqa: F401  (GROUPE_LABEL reexporte)
+
+FONT = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
+
+
+def fmt(v, dec=0):
+    if v is None or (isinstance(v, float) and np.isnan(v)):
+        return "–"
+    return f"{v:,.{dec}f}".replace(",", " ")
+
+
+def type_color(code, theme):
+    return K.CAT[theme][K.TYPE_ORDRE.index(code)]
+
+
+def base(theme: str, kind: str, height=320, legend=True) -> dict:
+    ink = K.INK[theme]
+    axis = {"labels": {"style": {"color": ink["muted"], "fontSize": "11px"}}, "gridLineColor": ink["grid"],
+            "lineColor": ink["axis"], "tickColor": ink["axis"], "title": {"text": None}}
+    return {
+        "chart": {"type": kind, "height": height, "backgroundColor": "transparent",
+                  "style": {"fontFamily": FONT}, "spacing": [8, 6, 6, 6]},
+        "title": {"text": None}, "credits": {"enabled": False},
+        "legend": {"enabled": legend, "itemStyle": {"color": ink["text"], "fontWeight": "500", "fontSize": "11.5px"},
+                   "itemHiddenStyle": {"color": ink["axis"]}, "itemHoverStyle": {"color": K.UI["accent"]}},
+        "tooltip": {"backgroundColor": "#ffffff" if theme == "light" else "#222b36", "borderColor": ink["axis"],
+                    "borderRadius": 8, "style": {"color": ink["text"], "fontSize": "12px"}, "shadow": False},
+        "xAxis": copy.deepcopy(axis), "yAxis": dict(copy.deepcopy(axis), gridLineDashStyle="Dot"),
+        "plotOptions": {"series": {"borderWidth": 0, "animation": {"duration": 400}},
+                        "bar": {"borderRadius": 4, "pointPadding": 0.08, "groupPadding": 0.12},
+                        "column": {"borderRadius": 4},
+                        "pie": {"borderColor": "#ffffff" if theme == "light" else "#16212B", "borderWidth": 2}},
+        "exporting": {"enabled": False, "buttons": {"contextButton": {
+            "menuItems": ["downloadPNG", "downloadJPEG", "downloadSVG"],
+            "theme": {"fill": "transparent"}, "symbolStroke": ink["muted"]}}},
+        "navigation": {"menuStyle": {"background": "#ffffff" if theme == "light" else "#1B2833"},
+                       "menuItemStyle": {"color": ink["text"]}},
+    }
+
+
+def empty(theme, lang, height=260):
+    o = base(theme, "bar", height, legend=False)
+    o["series"] = []
+    o["title"] = {"text": tr("no_data", lang), "verticalAlign": "middle",
+                  "style": {"color": K.INK[theme]["muted"], "fontSize": "13px", "fontWeight": "400"}}
+    return o
+
+
+def donut(labels, values, colors, theme, lang, height=300, center_text=None, inner="56%", unit=""):
+    if not len(values) or float(np.sum(values)) == 0:
+        return empty(theme, lang, height)
+    o = base(theme, "pie", height)
+    o["series"] = [{"name": unit or " ", "innerSize": inner, "showInLegend": True,
+                    "data": [{"name": l, "y": float(v), "color": c} for l, v, c in zip(labels, values, colors)],
+                    "dataLabels": {"enabled": True, "distance": -16, "format": "{point.percentage:.0f} %",
+                                   "filter": {"property": "percentage", "operator": ">", "value": 6},
+                                   "style": {"color": "#ffffff", "textOutline": "none", "fontSize": "12px",
+                                             "fontWeight": "600"}}}]
+    o["tooltip"]["pointFormat"] = "<b>{point.y:,.0f}</b> " + unit + " ({point.percentage:.1f} %)"
+    o["legend"].update({"layout": "horizontal", "align": "center", "verticalAlign": "bottom", "itemDistance": 14,
+                        "itemMarginBottom": 2})
+    o["plotOptions"]["pie"].update({"cursor": "pointer", "center": ["50%", "50%"], "size": "92%"})
+    if center_text:
+        o["_center"] = {"html": center_text, "color": K.INK[theme]["text"]}  # texte au centre de l'anneau (app.js)
+    return o
+
+
+def hbar(categories, values, colors, theme, lang, height=300, suffix="", dec=0, plotline=None, name=""):
+    if not len(values):
+        return empty(theme, lang, height)
+    o = base(theme, "bar", height, legend=False)
+    o["xAxis"]["categories"] = [str(c) for c in categories]
+    o["xAxis"]["lineWidth"] = 0
+    o["yAxis"]["labels"]["format"] = "{value}" + suffix
+    o["series"] = [{"name": name, "data": [{"y": float(v), "color": c} for v, c in zip(values, colors)],
+                    "dataLabels": {"enabled": True, "format": "{point.y:,." + str(dec) + "f}" + suffix,
+                                   "style": {"color": K.INK[theme]["text"], "textOutline": "none", "fontWeight": "500"}}}]
+    o["tooltip"]["pointFormat"] = "<b>{point.y:,." + str(dec) + "f}" + suffix + "</b>"
+    if plotline is not None:
+        o["yAxis"]["plotLines"] = [{"value": plotline[0], "color": K.INK[theme]["muted"], "dashStyle": "Dash", "width": 1,
+                                    "zIndex": 4, "label": {"text": plotline[1], "style": {"color": K.INK[theme]["muted"]}}}]
+    return o
+
+
+def stacked_bar(categories, series, theme, lang, height=320, suffix=""):
+    """series : liste de (nom, valeurs, couleur). Clic sur la legende = masquer."""
+    if not len(categories):
+        return empty(theme, lang, height)
+    o = base(theme, "bar", height)
+    o["xAxis"]["categories"] = [str(c) for c in categories]
+    o["plotOptions"]["series"]["stacking"] = "normal"
+    o["yAxis"]["reversedStacks"] = False  # 1re modalite de la legende = 1er segment a gauche
+    o["series"] = [{"name": n, "data": [float(x) for x in v], "color": c} for n, v, c in series]
+    o["tooltip"]["shared"] = True
+    o["tooltip"]["pointFormat"] = '<span style="color:{series.color}">●</span> {series.name} : <b>{point.y:,.0f}</b>' \
+                                  + suffix + "<br/>"
+    return o
+
+
+# ---------------------------------------------------------------------------
+# ACCUEIL
+# ---------------------------------------------------------------------------
+def color_desserte(v, theme):
+    return (K.STATUS["critical"] if v < 50 else K.STATUS["serious"] if v < 75 else
+            K.STATUS["warning"] if v < 90 else K.CAT[theme][0])
+
+
+def bar_desserte(agg, theme, lang, height=300):
+    d = agg.dropna(subset=["taux_desserte"]).sort_values("taux_desserte")
+    if d.empty:
+        return empty(theme, lang)
+    o = hbar(d["nom"], d["taux_desserte"], [color_desserte(v, theme) for v in d["taux_desserte"]], theme, lang,
+             height, suffix=" %", dec=0, plotline=(100, ""), name=tr("i_desserte", lang))
+    o["yAxis"]["max"] = 110
+    o["yAxis"]["tickInterval"] = 25
+    return o
+
+
+def donut_compo(points, theme, lang, height=300):
+    d = points[points["eau_potable"]]["code"].astype(str).value_counts()
+    codes = [c for c in K.TYPE_ORDRE if c in d.index]
+    return donut([cat(c, lang) for c in codes], [d[c] for c in codes], [type_color(c, theme) for c in codes],
+                 theme, lang, height, center_text=f"<b>{fmt(d.sum())}</b>", unit=tr("c_points", lang).lower())
+
+
+def donut_acces(n: dict, theme, lang, height=280):
+    serv = max(n["pop_ref"] - n["non_desservie"], 0)
+    labels = ["Desservie", "Non desservie"] if lang == "fr" else ["Served", "Unserved"]
+    taux = f"{n['taux']:.0f} %" if lang == "fr" else f"{n['taux']:.0f}%"
+    return donut(labels, [serv, n["non_desservie"]], [K.CAT[theme][0], K.STATUS["serious"]], theme, lang, height,
+                 center_text=f"<b>{taux}</b>", unit=tr("unite_hab", lang))
+
+
+# ---------------------------------------------------------------------------
+# ETAT DU PARC
+# ---------------------------------------------------------------------------
+def bar_types_region(pts, theme, lang, height=330):
+    p = pts[pts["code"].isin(["PMH", "BF", "PEA", "CHATEAU", "COSO"]) & pts["eau_potable"]]
+    if p.empty:
+        return empty(theme, lang)
+    t = p.groupby(["region", "code"], observed=True).size().unstack(fill_value=0)
+    t = t.loc[t.sum(axis=1).sort_values(ascending=False).index]
+    series = [(cat(c, lang), t[c].values, type_color(c, theme)) for c in K.TYPE_ORDRE if c in t.columns]
+    return stacked_bar(t.index, series, theme, lang, height)
+
+
+PEA_COULEUR = [("Complet (pompe + réservoir)", K.STATUS["good"]), ("Incomplet : réservoir sans pompe", K.STATUS["warning"]),
+               ("Incomplet : pompe sans réservoir", K.STATUS["serious"]),
+               ("Non équipé (ni pompe ni réservoir)", K.STATUS["critical"]), ("Non renseigné", "#9aa5ae")]
+
+
+def pie_pea(pts, theme, lang, height=300):
+    p = pts[pts["code"] == "PEA"]["etat"].astype(str).value_counts()
+    items = [(m, c) for m, c in PEA_COULEUR if m in p.index]
+    return donut([mod(m, lang) for m, _ in items], [p[m] for m, _ in items], [c for _, c in items], theme, lang, height,
+                 center_text=f"<b>{fmt(p.sum())}</b><br><span style='font-size:11px'>PEA</span>", unit="PEA")
+
+
+def pie_organisme(pts, theme, lang, height=300):
+    d = pts[pts["eau_potable"]]["organisme"].astype(str).value_counts()
+    return donut([mod(i, lang) for i in d.index], d.values, [K.CAT[theme][i % 8] for i in range(len(d))], theme, lang,
+                 height, unit=tr("c_points", lang).lower())
+
+
+def pie_coso(coso, theme, lang, height=300):
+    d = coso["type_court"].value_counts()
+    return donut([mod(i, lang) for i in d.index], d.values, [K.CAT[theme][i % 8] for i in range(len(d))], theme, lang,
+                 height, center_text=f"<b>{len(coso)}</b><br><span style='font-size:11px'>COSO</span>",
+                 unit="forages" if lang == "fr" else "boreholes")
+
+
+def bar_coso_cost(coso, theme, lang, height=300):
+    d = coso.dropna(subset=["contract_amount_work_companies"]).groupby("type_court")["contract_amount_work_companies"]
+    d = (d.median() / 1e6).sort_values(ascending=False)
+    if d.empty:
+        return empty(theme, lang)
+    return hbar([mod(i, lang) for i in d.index], d.values, [K.CAT[theme][4]] * len(d), theme, lang, height,
+                suffix=" M", dec=1, name="FCFA")
+
+
+# ---------------------------------------------------------------------------
+# PRESSION
+# ---------------------------------------------------------------------------
+INDIC = {
+    "taux_desserte": ("i_desserte", "div", ":.1f"),
+    "hab_par_epe": ("i_hab_epe", "seq", ":,.0f"),
+    "deficit_epe": ("i_deficit", "seq", ":,.0f"),
+    "pop_non_desservie": ("i_nondesservie", "seq", ":,.0f"),
+}
+
+
+def bar_ranking(agg, value, theme, lang, n=12, height=440):
+    d = agg.dropna(subset=[value])
+    if d.empty:
+        return empty(theme, lang)
+    asc = value == "taux_desserte"
+    d = d.sort_values(value, ascending=asc).head(n)
+    col = K.STATUS["critical"] if asc else K.STATUS["serious"]
+    return hbar(d["nom"], d[value], [col] * len(d), theme, lang, height, suffix=" %" if asc else "",
+                dec=1 if asc else 0, name=tr(INDIC[value][0], lang),
+                plotline=(K.EPE_HAB, f"{tr('norme', lang)} {K.EPE_HAB}") if value == "hab_par_epe" else None)
+
+
+def donut_norme(agg, theme, lang, height=300):
+    a = agg[agg["pop_ref"] > 0]
+    sous = int((a["hab_par_epe"].fillna(np.inf) > K.EPE_HAB).sum())
+    return donut([tr("sous_norme", lang), tr("sur_norme", lang)], [sous, len(a) - sous],
+                 [K.STATUS["serious"], K.CAT[theme][0]], theme, lang, height,
+                 center_text=f"<b>{len(a)}</b>", unit=("unités" if lang == "fr" else "units"))
+
+
+# ---------------------------------------------------------------------------
+# INONDATION
+# ---------------------------------------------------------------------------
+def pie_risque(pts, theme, lang, height=300):
+    p = pts[pts["eau_potable"] & pts["fri"].notna()]["risque"].astype(str).value_counts()
+    order = [r for r in ["Faible", "Modéré", "Élevé", "Très élevé"] if r in p.index]
+    return donut([mod(r, lang) for r in order], [p[r] for r in order], [K.RISQUE_COULEUR[r] for r in order], theme, lang,
+                 height, unit=tr("c_points", lang).lower())
+
+
+def bar_risque_region(pts, theme, lang, height=320):
+    p = pts[pts["eau_potable"] & pts["expose"]]
+    if p.empty:
+        return empty(theme, lang)
+    t = p.groupby(["region", "risque"], observed=True).size().unstack(fill_value=0)
+    t = t.loc[t.sum(axis=1).sort_values(ascending=False).index]
+    series = [(mod(r, lang), t[r].values, K.RISQUE_COULEUR[r]) for r in ["Très élevé", "Élevé"] if r in t.columns]
+    return stacked_bar(t.index, series, theme, lang, height)
+
+
+def bar_risque_type(pts, theme, lang, height=320):
+    p = pts[pts["eau_potable"] & pts["fri"].notna()]
+    if p.empty:
+        return empty(theme, lang)
+    t = p.groupby(p["code"].astype(str)).agg(n=("uid", "size"), e=("expose", "sum"))
+    t["pct"] = t["e"] / t["n"] * 100
+    t = t.sort_values("pct", ascending=False)
+    return hbar([cat(c, lang) for c in t.index], t["pct"], [type_color(c, theme) for c in t.index], theme, lang, height,
+                suffix=" %", dec=0, name=tr("c_part", lang))
+
+
+# ---------------------------------------------------------------------------
+# PRIORITES
+# ---------------------------------------------------------------------------
+PRIO_ORDRE = ["Critique", "Élevée", "Modérée", "Faible"]
+
+
+def bar_prio_region(prio, theme, lang, height=320):
+    if prio.empty:
+        return empty(theme, lang)
+    t = prio.groupby(["region", "classe"]).size().unstack(fill_value=0)
+    key = t.get("Critique", 0) * 1000 + t.get("Élevée", 0)
+    t = t.loc[key.sort_values(ascending=False).index]
+    series = [(mod(c, lang), t[c].values, K.PRIORITE_COULEUR[c]) for c in PRIO_ORDRE if c in t.columns]
+    return stacked_bar(t.index, series, theme, lang, height)
+
+
+def pie_prio(prio, theme, lang, height=300):
+    p = prio["classe"].value_counts()
+    order = [c for c in PRIO_ORDRE if c in p.index]
+    return donut([mod(c, lang) for c in order], [p[c] for c in order], [K.PRIORITE_COULEUR[c] for c in order], theme,
+                 lang, height, center_text=f"<b>{len(prio)}</b><br><span style='font-size:11px'>cantons</span>",
+                 unit="cantons")
+
+
+# ---------------------------------------------------------------------------
+# RECOMMANDATIONS
+# ---------------------------------------------------------------------------
+def pie_invest(sim, theme, lang, height=300):
+    f = sim[sim["finance"]]
+    unit = "Mds FCFA" if lang == "fr" else "FCFA bn"
+    vals = [f["cout_rehab"].sum() / 1e9, f["cout_neufs"].sum() / 1e9, f["cout_protect"].sum() / 1e9]
+    labels = [tr("rehab", lang), tr("neufs", lang), tr("protect", lang)]
+    cols = [K.CAT[theme][2], K.CAT[theme][0], K.CAT[theme][1]]
+    keep = [i for i, v in enumerate(vals) if v > 0]
+    o = donut([labels[i] for i in keep], [vals[i] for i in keep], [cols[i] for i in keep], theme, lang, height, unit=unit)
+    if o["chart"]["type"] == "pie":
+        o["tooltip"]["pointFormat"] = "<b>{point.y:,.1f}</b> " + unit + " ({point.percentage:.0f} %)"
+    return o
+
+
+def bar_cout_region(sim, theme, lang, height=300):
+    f = sim[sim["finance"]]
+    if f.empty or f["cout_total"].sum() == 0:
+        return empty(theme, lang)
+    unit = " Mds FCFA" if lang == "fr" else " FCFA bn"
+    t = f.groupby("region")[["cout_rehab", "cout_neufs", "cout_protect"]].sum() / 1e9
+    t = t.loc[t.sum(axis=1).sort_values(ascending=False).index]
+    series = [(tr(k, lang), t[c].round(2).values, K.CAT[theme][i]) for c, k, i in
+              [("cout_rehab", "rehab", 2), ("cout_neufs", "neufs", 0), ("cout_protect", "protect", 1)] if t[c].sum() > 0]
+    o = stacked_bar(t.index, series, theme, lang, height)
+    o["tooltip"]["pointFormat"] = '<span style="color:{series.color}">●</span> {series.name} : <b>{point.y:,.1f}</b>' \
+                                  + unit + "<br/>"
+    o["yAxis"]["stackLabels"] = {"enabled": True, "format": "{total:,.1f}",
+                                 "style": {"color": K.INK[theme]["text"], "textOutline": "none"}}
+    return o

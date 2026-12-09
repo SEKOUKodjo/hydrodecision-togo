@@ -1,0 +1,232 @@
+"""
+Traductions FR / EN. T[cle] = (francais, anglais).
+Les textes statiques de l'interface portent un attribut data-i18n traduit cote
+navigateur ; les textes produits par le serveur utilisent tr(cle, lang).
+"""
+from __future__ import annotations
+
+T: dict[str, tuple[str, str]] = {
+    # --- navigation
+    "filtres": ("Filtres", "Filters"),
+    "reset": ("Réinitialiser", "Reset"),
+    "g_acces": ("Accès théorique de la population", "Theoretical access of the population"),
+    "g_norme": ("Unités selon la norme (250 hab./EPE)", "Units against the standard (250 people/WPE)"),
+    "g_risque_classes": ("Points d'eau par niveau de risque", "Water points by risk level"),
+    "g_prio_classes": ("Cantons par niveau de priorité", "Cantons by priority level"),
+    "g_invest_pie": ("Répartition de l'investissement", "Investment breakdown"),
+    "g_propositions": ("Propositions", "Proposals"),
+    "p_avances": ("Paramètres avancés", "Advanced parameters"),
+    "dl_pdf": ("Rapport PDF", "PDF report"),
+    "dl_csv": ("Plan complet (CSV)", "Full plan (CSV)"),
+    "tout_voir": ("Coûts unitaires et sources", "Unit costs and sources"),
+    "nav_accueil": ("Accueil", "Home"),
+    "nav_parc": ("État du parc & fonctionnalité", "Asset status & functionality"),
+    "nav_pression": ("Pression démographique", "Population pressure"),
+    "nav_inondation": ("Risque d'inondation", "Flood risk"),
+    "nav_priorites": ("Priorités territoriales", "Territorial priorities"),
+    "nav_reco": ("Recommandations & simulation", "Recommendations & simulation"),
+    "details": ("Détails", "Details"),
+    "close": ("Fermer", "Close"),
+    "theme": ("Thème", "Theme"),
+    "app_sub": ("Aide à la décision pour l'accès à l'eau potable", "Decision support for drinking water access"),
+    # --- titres de page
+    "t_accueil": ("Accès à l'eau potable au Togo : vue d'ensemble", "Drinking water access in Togo: overview"),
+    "t_parc": ("État du parc hydraulique et fonctionnalité", "Water infrastructure status and functionality"),
+    "t_pression": ("Pression démographique sur les points d'eau", "Population pressure on water points"),
+    "t_inondation": ("Exposition des ouvrages au risque d'inondation", "Flood risk exposure of water facilities"),
+    "t_priorites": ("Régions et cantons prioritaires", "Priority regions and cantons"),
+    "t_reco": ("Recommandations et simulation d'investissement", "Recommendations and investment simulation"),
+    # --- filtres
+    "f_region": ("Région", "Region"),
+    "f_prefecture": ("Préfecture", "Prefecture"),
+    "f_toutes": ("Toutes", "All"),
+    "f_niveau": ("Échelle", "Level"),
+    "f_indic": ("Indicateur", "Indicator"),
+    "f_fond": ("Fond de carte", "Basemap"),
+    "f_couches": ("Couches", "Layers"),
+    "lvl_region": ("Région", "Region"),
+    "lvl_prefecture": ("Préfecture", "Prefecture"),
+    "lvl_commune": ("Commune", "Municipality"),
+    "lvl_canton": ("Canton", "Canton"),
+    "bm_clair": ("Clair", "Light"),
+    "bm_sombre": ("Sombre", "Dark"),
+    "bm_sat": ("Satellite", "Satellite"),
+    "bm_osm": ("OSM", "OSM"),
+    "bm_aucun": ("Sans fond", "None"),
+    # --- indicateurs
+    "i_desserte": ("Taux de desserte théorique (%)", "Theoretical coverage rate (%)"),
+    "i_hab_epe": ("Habitants par EPE", "People per WPE"),
+    "i_deficit": ("Déficit en EPE", "WPE deficit"),
+    "i_nondesservie": ("Population non desservie", "Unserved population"),
+    "i_score": ("Score de priorité (0-100)", "Priority score (0-100)"),
+    "i_fri": ("Indice de risque d'inondation moyen", "Mean flood risk index"),
+    "i_exposes": ("Points d'eau exposés", "Exposed water points"),
+    # --- KPI
+    "k_pop": ("Habitants (projection {y})", "Inhabitants ({y} projection)"),
+    "k_points": ("Points d'eau potable recensés", "Drinking water points recorded"),
+    "k_desserte": ("Taux de desserte théorique", "Theoretical coverage rate"),
+    "k_deficit": ("EPE manquants pour atteindre la norme", "WPE missing to meet the standard"),
+    "k_cantons_crit": ("Cantons en priorité critique", "Cantons in critical priority"),
+    "k_ouvrages": ("Ouvrages recensés (tous types)", "Facilities recorded (all types)"),
+    "k_pea_ok": ("PEA complets (pompe + réservoir)", "Complete stand-alone water posts"),
+    "k_pea_ko": ("PEA à remettre en état", "Stand-alone posts to restore"),
+    "k_coso": ("Forages COSO réceptionnés", "COSO boreholes handed over"),
+    "k_coso_plan": ("des ouvrages COSO sans plan de maintenance", "of COSO facilities without maintenance plan"),
+    "k_hab_epe": ("Habitants par EPE (norme : 250)", "People per WPE (standard: 250)"),
+    "k_nondesservie": ("Habitants sans accès théorique", "People without theoretical access"),
+    "k_sous_norme": ("Unités sous la norme", "Units below the standard"),
+    "k_exposes": ("Points d'eau en zone de risque élevé", "Water points in high-risk zones"),
+    "k_pop_exposee": ("Habitants desservis par des ouvrages exposés", "People served by exposed facilities"),
+    "k_cantons_risque": ("Cantons avec zones de risque très élevé", "Cantons with very high risk zones"),
+    "k_coso_exposes": ("Forages COSO exposés", "Exposed COSO boreholes"),
+    "k_pop_prio": ("Habitants des cantons critiques", "People in critical cantons"),
+    "k_invest": ("Investissement total estimé", "Total estimated investment"),
+    "k_nouveaux": ("Nouveaux ouvrages", "New facilities"),
+    "k_rehab": ("Réhabilitations / remises en service", "Rehabilitations / restorations"),
+    "k_gain": ("Habitants supplémentaires desservis", "Additional people served"),
+    "k_apres": ("Desserte théorique après intervention", "Theoretical coverage after intervention"),
+    "k_avant": ("avant", "before"),
+    # --- titres graphiques
+    "g_desserte_region": ("Taux de desserte théorique par territoire", "Theoretical coverage by area"),
+    "g_compo": ("Composition du parc d'eau potable", "Drinking water asset mix"),
+    "g_carte_desserte": ("Desserte théorique par préfecture", "Theoretical coverage by prefecture"),
+    "g_constats": ("Principaux constats", "Key findings"),
+    "g_types_region": ("Ouvrages par type et par région", "Facilities by type and region"),
+    "g_pea_etat": ("État d'équipement des PEA", "Stand-alone water post equipment"),
+    "g_organisme": ("Maîtrise d'ouvrage des points d'eau", "Water point ownership"),
+    "g_carte_points": ("Localisation des points d'eau", "Water point locations"),
+    "g_coso": ("Projet COSO : forages solaires par usage", "COSO project: solar boreholes by use"),
+    "g_coso_cout": ("Coût médian d'un forage COSO (M FCFA)", "Median COSO borehole cost (FCFA M)"),
+    "g_fonct_table": ("Indicateurs de fonctionnalité par préfecture", "Functionality indicators by prefecture"),
+    "g_classement": ("Unités les plus sous pression", "Units under highest pressure"),
+    "g_scatter": ("Population et capacité des points d'eau", "Population vs water point capacity"),
+    "g_carte_pression": ("Carte de la pression démographique", "Population pressure map"),
+    "g_table_pression": ("Tableau détaillé", "Detailed table"),
+    "g_carte_risque": ("Risque d'inondation et ouvrages exposés", "Flood risk and exposed facilities"),
+    "g_risque_region": ("Points d'eau exposés par région", "Exposed water points by region"),
+    "g_risque_type": ("Part des ouvrages exposés par type", "Share of exposed facilities by type"),
+    "g_table_risque": ("Cantons avec le plus d'ouvrages exposés", "Cantons with most exposed facilities"),
+    "g_poids": ("Pondération du score de priorité", "Priority score weights"),
+    "g_carte_prio": ("Carte des priorités par canton", "Priority map by canton"),
+    "g_prio_region": ("Cantons prioritaires par région", "Priority cantons by region"),
+    "g_table_prio": ("Cantons prioritaires", "Priority cantons"),
+    "g_params": ("Paramètres de la simulation", "Simulation parameters"),
+    "g_cout_region": ("Investissement par région", "Investment by region"),
+    "g_courbe": ("Population desservie selon le budget engagé", "Population served vs budget committed"),
+    "g_plan": ("Cantons à traiter en priorité", "Priority cantons to address"),
+    "g_couts": ("Coûts unitaires retenus et sources", "Unit costs and sources"),
+    "g_reco": ("Recommandations stratégiques", "Strategic recommendations"),
+    # --- parametres
+    "p_w_deficit": ("Déficit de desserte", "Coverage gap"),
+    "p_w_pop": ("Population non desservie", "Unserved population"),
+    "p_w_risque": ("Exposition aux inondations", "Flood exposure"),
+    "p_w_fonct": ("Ouvrages non fonctionnels", "Non-functional facilities"),
+    "p_w_durable": ("Absence d'ouvrage motorisé", "No motorised facility"),
+    "p_excl_lome": ("Exclure le Grand Lomé (desservi surtout par branchements TdE)",
+                    "Exclude Greater Lomé (mainly served by TdE connections)"),
+    "p_horizon": ("Horizon", "Target year"),
+    "p_objectif": ("Objectif de desserte (%)", "Coverage target (%)"),
+    "p_cap_pmh": ("Habitants par PMH", "People per handpump"),
+    "p_cap_bf": ("Habitants par borne-fontaine", "People per standpipe"),
+    "p_cap_pea": ("Habitants par PEA / forage solaire", "People per stand-alone post / solar borehole"),
+    "p_panne": ("PMH hors service (hypothèse, %)", "Handpumps out of order (assumption, %)"),
+    "p_techno": ("Technologie des nouveaux ouvrages", "Technology for new facilities"),
+    "p_budget": ("Budget disponible (milliards FCFA, 0 = sans limite)", "Available budget (FCFA billion, 0 = no limit)"),
+    "p_protect": ("Protéger les ouvrages exposés aux inondations", "Protect flood-exposed facilities"),
+    "p_couts_edit": ("Modifier les coûts unitaires (FCFA)", "Edit unit costs (FCFA)"),
+    "tech_pmh": ("Forage + pompe manuelle", "Borehole + handpump"),
+    "tech_pv": ("Forage photovoltaïque (type COSO)", "Solar borehole (COSO type)"),
+    "tech_pea": ("Poste d'eau autonome", "Stand-alone water post"),
+    "tech_mix": ("Mixte (50 % solaire / 50 % PMH)", "Mixed (50% solar / 50% handpump)"),
+    "dl_plan": ("Télécharger le plan complet (CSV)", "Download full plan (CSV)"),
+    # --- colonnes
+    "c_nom": ("Nom", "Name"), "c_region": ("Région", "Region"), "c_pref": ("Préfecture", "Prefecture"),
+    "c_canton": ("Canton", "Canton"), "c_pop": ("Population", "Population"),
+    "c_points": ("Points d'eau", "Water points"), "c_desserte": ("Desserte (%)", "Coverage (%)"),
+    "c_hab_epe": ("Hab./EPE", "People/WPE"), "c_deficit": ("Déficit EPE", "WPE deficit"),
+    "c_score": ("Score", "Score"), "c_classe": ("Priorité", "Priority"),
+    "c_exposes": ("Exposés", "Exposed"), "c_fri": ("FRI moyen", "Mean FRI"),
+    "c_pea": ("PEA", "Posts"), "c_pea_ko": ("PEA à remettre en état", "Posts to restore"),
+    "c_part": ("Part (%)", "Share (%)"), "c_cout": ("Coût (M FCFA)", "Cost (M FCFA)"),
+    "c_cumul": ("Cumul (Mds FCFA)", "Cumulative (FCFA bn)"), "c_neufs": ("Neufs", "New"),
+    "c_rehab": ("Réhab.", "Rehab."), "c_gain": ("Hab. gagnés", "People gained"),
+    "c_ouvrage": ("Type d'ouvrage", "Facility type"), "c_cout_u": ("Coût unitaire", "Unit cost"),
+    "c_fourchette": ("Fourchette", "Range"), "c_statut": ("Statut", "Status"), "c_source": ("Source", "Source"),
+    "c_finance": ("Financé", "Funded"), "c_agences_ko": ("Agences TdE inachevées", "Unfinished TdE offices"),
+    "mesure": ("Mesuré", "Measured"), "hypothese": ("Hypothèse", "Assumption"),
+    "oui": ("Oui", "Yes"), "non": ("Non", "No"),
+    # --- divers
+    "unite_hab": ("hab.", "people"), "sur": ("sur", "of"),
+    "no_data": ("Aucune donnée pour cette sélection", "No data for this selection"),
+    "commune_map": ("Pas de contours communaux : carte affichée par canton", "No municipal boundaries: map shown by canton"),
+    "norme": ("Norme", "Standard"),
+    "budget_line": ("Budget disponible", "Available budget"),
+    "rehab": ("Réhabilitations", "Rehabilitations"), "neufs": ("Nouveaux ouvrages", "New facilities"),
+    "protect": ("Protection inondation", "Flood protection"),
+    "sous_norme": ("Sous la norme", "Below standard"), "sur_norme": ("Conforme à la norme", "Meets standard"),
+    "cellules_risque": ("Zones à risque élevé (1 km²)", "High-risk zones (1 km²)"),
+    "points_exposes": ("Points d'eau exposés", "Exposed water points"),
+    "src_note": ("Sources : geodata.gouv.tg, opendata.gouv.tg, RGPH-5 (INSEED 2022), Projet COSO (Banque mondiale), "
+                 "grille FRI 1 km, OCHA/HDX.",
+                 "Sources: geodata.gouv.tg, opendata.gouv.tg, RGPH-5 census (INSEED 2022), COSO project (World Bank), "
+                 "FRI 1 km grid, OCHA/HDX."),
+}
+
+# libelles des categories / modalites
+CAT_LABEL = {
+    "PMH": ("Pompe à motricité humaine (PMH)", "Handpump (PMH)"),
+    "BF": ("Borne-fontaine", "Public standpipe"),
+    "PEA": ("Poste d'eau autonome (PEA)", "Stand-alone water post (PEA)"),
+    "CHATEAU": ("Château d'eau / forage", "Water tower / borehole"),
+    "COSO": ("Forage photovoltaïque COSO", "COSO solar borehole"),
+    "DIGUE": ("Digue / petit barrage", "Dyke / small dam"),
+    "BARRAGE": ("Barrage (AEP / irrigation)", "Dam (water supply / irrigation)"),
+    "AGENCE": ("Agence TdE", "TdE office"),
+}
+GROUPE_LABEL = [("Pompes manuelles (PMH)", "Handpumps"),
+                ("Réseau : bornes-fontaines, châteaux d'eau", "Network: standpipes, water towers"),
+                ("Forages motorisés : PEA, COSO", "Motorised boreholes: PEA, COSO")]
+MODALITE = {
+    "Complet (pompe + réservoir)": "Complete (pump + tank)",
+    "Incomplet : réservoir sans pompe": "Incomplete: tank without pump",
+    "Incomplet : pompe sans réservoir": "Incomplete: pump without tank",
+    "Non équipé (ni pompe ni réservoir)": "Not equipped (no pump, no tank)",
+    "Non renseigné": "Not reported",
+    "Hydraulique villageoise": "Village hydraulics",
+    "TdE (Togolaise des Eaux)": "TdE (national utility)",
+    "Autre": "Other", "Mixte": "Mixed",
+    "Projet COSO (Banque mondiale)": "COSO project (World Bank)",
+    "Faible": "Low", "Modéré": "Moderate", "Élevé": "High", "Très élevé": "Very high",
+    "Non localisé": "Not located",
+    "Critique": "Critical", "Élevée": "High", "Modérée": "Moderate",
+    "Communautés (eau de boisson)": "Communities (drinking water)",
+    "Activités maraîchères": "Market gardening",
+    "Établissements scolaires": "Schools",
+    "Centre communautaire": "Community centre",
+    "Marchés (eau de boisson)": "Markets (drinking water)",
+    "Salle de réunion": "Meeting hall",
+    "Réception définitive": "Final acceptance", "Réception provisoire": "Provisional acceptance",
+    "Achevé": "Completed", "Réception technique": "Technical acceptance",
+    "En service": "In service", "Inachevé": "Unfinished", "En construction": "Under construction",
+}
+
+
+def tr(k: str, lang: str = "fr", **kw) -> str:
+    v = T.get(k, (k, k))
+    s = v[0] if lang == "fr" else v[1]
+    return s.format(**kw) if kw else s
+
+
+def cat(code: str, lang: str) -> str:
+    v = CAT_LABEL.get(code, (code, code))
+    return v[0] if lang == "fr" else v[1]
+
+
+def mod(v: str, lang: str) -> str:
+    if lang == "fr" or v is None:
+        return v
+    return MODALITE.get(v, v)
+
+
+def js_dict() -> dict:
+    return {k: {"fr": v[0], "en": v[1]} for k, v in T.items()}

@@ -1,0 +1,139 @@
+# HydroDecision Togo : aide à la décision pour l'accès à l'eau potable
+
+*HydroDecision Togo, decision support for drinking water access*
+
+Application **Shiny for Python**, bilingue (**français / anglais**), avec un thème **clair / sombre**.
+Elle dresse un diagnostic de l'accès à l'eau potable au Togo et propose des recommandations chiffrées
+pour prioriser les nouveaux ouvrages et l'entretien du parc.
+
+## Démarrage
+
+```bash
+python -m venv .venv
+source .venv/bin/activate            # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+shiny run app.py                     # http://127.0.0.1:8000
+```
+
+Les données sont **pré-calculées** (`data/processed`, environ 1,4 Mo de fichiers parquet et json) : l'application
+démarre en moins d'une seconde et chaque interaction se calcule en quelques millisecondes.
+
+Pour régénérer les données traitées à partir des fichiers bruts (`data/raw`) :
+
+```bash
+python data_prep.py
+```
+
+Les fonds de carte (Clair, Sombre, Satellite, OSM) se chargent depuis internet et **ne demandent aucune clé API**
+(CARTO GL, Esri World Imagery, OpenStreetMap). L'option **Sans fond** fonctionne hors ligne. Pour changer le fond
+proposé par défaut : variable d'environnement `HYDRO_FOND=clair|sombre|sat|osm|aucun`.
+
+## Onglets
+
+| Onglet | Objectif du document « Le problème » | Contenu |
+|---|---|---|
+| **Accueil** | Synthèse | Indicateurs nationaux, desserte par région, composition du parc, carte, principaux constats |
+| **État du parc & fonctionnalité** | Obj. 1 et 2 | Carte des points d'eau, types par région, état d'équipement des PEA, maîtrise d'ouvrage, **projet COSO** (usages, coûts réels) |
+| **Pression démographique** | Obj. 3 | Habitants par EPE, taux de desserte, déficit ; région, préfecture, commune ou canton |
+| **Risque d'inondation** | Obj. 4 | Grille de risque d'inondation (FRI, 1 km) croisée avec les ouvrages, ouvrages exposés par région et par type |
+| **Priorités territoriales** | Régions et cantons prioritaires | Score de priorité pondérable (5 critères), carte et classement des cantons |
+| **Recommandations & simulation** | Obj. 5 | Simulation d'investissement : maintenance puis forages neufs, budget, plan par canton (CSV), coûts unitaires et sources, recommandations |
+
+Chaque onglet a un bouton **Détails** : contexte, méthode, constats calculés en direct et limites.
+Le bandeau du ministère reste **figé** en haut de l'écran. Le bouton **Filtres** du bandeau (après la langue et le thème)
+ouvre le panneau Région / Préfecture, qui s'applique à tous les onglets ; un point orange signale un filtre actif.
+
+Les graphiques utilisent **Highcharts** (anneaux, camemberts, barres) : un clic sur une modalité de la légende la masque.
+Les cartes restent en Plotly (MapLibre). L'onglet Recommandations produit un **rapport PDF** décrivant le scénario choisi
+(paramètres, résultats, investissement par région, cantons prioritaires, propositions, coûts et sources).
+
+> **Licence Highcharts :** gratuite pour un usage personnel, scolaire ou non commercial. Un déploiement officiel par
+> un ministère ou un organisme peut nécessiter une licence (www.highcharts.com/license).
+
+## Normes retenues
+
+- **Norme nationale :** 1 équivalent point d'eau (EPE) = **250 habitants**, 20 L/jour/habitant en milieu rural.
+- **Capacité par type d'ouvrage (250 à 500 habitants)**, réglable dans la simulation :
+  pompe à motricité humaine = 250 ; borne-fontaine, PEA, forage solaire, château d'eau = 500 (soit 2 EPE).
+- **Repères internationaux :** OMS/UNICEF (ODD 6.1), point amélioré à 30 min maximum aller-retour ;
+  Sphere, 250 pers./robinet, 500 pers./pompe manuelle, 500 m maximum.
+- **Population :** RGPH-5 2022 projetée à 2,4 %/an (2026 pour le diagnostic, horizon réglable pour la simulation).
+
+## Coûts unitaires (FCFA), modifiables dans l'application
+
+| Ouvrage | Coût | Statut | Source |
+|---|---|---|---|
+| Forage photovoltaïque (construction) | 16,7 M | **Mesuré** | Médiane des contrats réels COSO (Banque mondiale) |
+| Réhabilitation forage solaire + château | 14,2 M | **Mesuré** | Contrats COSO de réhabilitation |
+| Fonds d'entretien annuel / ouvrage | 0,25 M | **Mesuré** | Projet COSO |
+| Forage neuf équipé PMH | 10 M | Hypothèse | À valider (DGEA/DHAB, bordereaux PASSCO, PNDE) |
+| Réhabilitation PMH | 2 M | Hypothèse | À valider |
+| Poste d'eau autonome (mini-AEP solaire) | 45 M | Hypothèse | À valider |
+| Remise en service d'un PEA incomplet | 10 M | Hypothèse | À valider |
+| Borne-fontaine (extension réseau TdE) | 2,5 M | Hypothèse | À valider |
+| Protection anti-inondation | 1,5 M | Hypothèse | À valider |
+
+Taux de panne des PMH (hypothèse réglable) : **25 %** par défaut, d'après la revue Foster et al. (2019) pour
+l'Afrique subsaharienne ; l'estimation plus ancienne de RWSN (2010) est de 36 %.
+
+## Traitement des données (`data_prep.py`)
+
+- **Fichiers redondants :** les exports en double (PMH ×2, digues ×2) et les sous-ensembles (bornes TdE et
+  Hydraulique villageoise, châteaux TdE, déjà contenus dans les fichiers globaux) sont écartés.
+- **Doublons :** 429 PMH, 36 PEA et 2 bornes-fontaines ayant le même point GPS et la même localité sont supprimés.
+- **Modalités harmonisées :**
+  - `{Utilise}` devient « En service » ;
+  - `Nsp`, `Nsp ` (avec espace final), `N/a`, `Néant` deviennent « Non renseigné » ;
+  - `TDE` et `TdE` sont fusionnés ; `autre` devient « Autre » ;
+  - le type de PEA est recodé en **état d'équipement**.
+- **Population :** le fichier RGPH est lu de façon hiérarchique (région, préfecture, commune, canton), avec ces corrections :
+  - numéros de commune dupliqués (AMOU 2, EST-MONO 1) ;
+  - libellé erroné « TOTOAL AVE » ;
+  - agrégat « DAGL » (Grand Lomé) écarté.
+- **Territoires :** les noms sont normalisés (accents, tirets, `_`, `/`), puis appariés par nom exact, puis approché
+  au sein de la préfecture, puis par position GPS. Résultat : 98,8 % des ouvrages rattachés à un canton.
+- **COSO :**
+  - coordonnées nulles (0,0) remplacées par le centre du canton ;
+  - profondeurs et débits aberrants écartés ;
+  - forages à usage maraîcher ou scolaire non comptés comme points d'eau communautaires.
+- **Inondation :** chaque ouvrage reçoit l'indice de sa cellule de 1 km. Classes par seuils naturels
+  (0,015 / 0,025 / 0,06) : la distribution est bimodale.
+
+Le journal complet du traitement est enregistré dans `data/processed/meta.json`.
+
+## Limites
+
+- Les inventaires PMH et bornes-fontaines **ne contiennent aucun statut de panne** : la fonctionnalité est estimée
+  (état des PEA, taux de panne réglable).
+- Le taux de desserte est **théorique** (capacité normative ÷ population). Le **Grand Lomé** est sous-estimé car les
+  branchements privés TdE ne figurent pas dans les données ; il est exclu par défaut des priorités et de la simulation.
+
+## Structure
+
+```
+hydrodecision_togo/
+├── app.py            # interface + serveur Shiny
+├── data.py           # chargement, agrégations, score de priorité, simulation
+├── charts.py         # graphiques Highcharts (thème clair / sombre)
+├── maps.py           # cartes Plotly / MapLibre
+├── report.py         # rapport PDF de simulation (reportlab)
+├── details.py        # contenu des fenêtres « Détails » (FR / EN)
+├── i18n.py           # traductions
+├── config.py         # ministère, normes, coûts unitaires, palette
+├── data_prep.py      # pipeline de traitement (données brutes -> parquet)
+├── data/raw/         # données sources (inventaires, RGPH, COSO, grille FRI, limites)
+├── data/processed/   # données prêtes pour l'application
+└── www/              # styles.css, app.js, plotly.min.js, hc/ (Highcharts), logos
+```
+
+Le nom du ministère et les autres paramètres se modifient dans `config.py`.
+
+## Déploiement (shinyapps.io / Posit Connect)
+
+```bash
+pip install rsconnect-python
+rsconnect deploy shiny . --name <compte> --title sad-eau-togo
+```
+
+Sources : geodata.gouv.tg, opendata.gouv.tg, RGPH-5 (INSEED 2022), Projet COSO (Banque mondiale),
+grille FRI 1 km, OCHA/HDX (limites administratives).

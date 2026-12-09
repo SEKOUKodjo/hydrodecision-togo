@@ -1,0 +1,240 @@
+"""
+Chargement des donnees pre-traitees et calculs (agregations, score de
+priorite, simulation d'investissement). Tout est vectorise : < 50 ms.
+"""
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import config as K
+
+DIR = Path(__file__).resolve().parent / "data" / "processed"
+
+POINTS = pd.read_parquet(DIR / "points.parquet")
+CANTONS = pd.read_parquet(DIR / "cantons.parquet")
+HORS = pd.read_parquet(DIR / "hors_canton_pref.parquet")
+COSO = pd.read_parquet(DIR / "coso.parquet")
+FRI_HI = pd.read_parquet(DIR / "fri_cells_hi.parquet")
+META = json.load(open(DIR / "meta.json", encoding="utf-8"))
+GEO = {lvl: json.load(open(DIR / f"geo_{lvl}.json", encoding="utf-8"))
+       for lvl in ("region", "prefecture", "canton")}
+
+# Couts mesures (COSO) : valeurs calculees a partir des contrats reels
+_cr = META["cost_ref"]
+K.COUTS["PV"] = (round(_cr["coso_construction_median"], -5), f"{_cr['coso_min']/1e6:.1f} – {_cr['coso_max']/1e6:.1f} M".replace(".", ","),
+                 *K.COUTS["PV"][2:])
+K.COUTS["PV_REHAB"] = (round(_cr["coso_rehab_median"], -5), *K.COUTS["PV_REHAB"][1:])
+
+REGIONS = sorted(CANTONS["region"].dropna().unique())
+PREF_LABEL = CANTONS.groupby("pref_key")["prefecture"].first().to_dict()
+PREF_REGION = CANTONS.groupby("pref_key")["region"].first().to_dict()
+FACT_REF = (1 + K.TAUX_CROISSANCE) ** (K.ANNEE_REFERENCE - K.ANNEE_RECENSEMENT)
+
+CANTONS["n_pea_fonct"] = CANTONS["n_pea"] - CANTONS["n_pea_nonfonct"]
+CANTONS["grand_lome"] = CANTONS["pref_key"].isin(K.GRAND_LOME)
+POINTS["grand_lome"] = POINTS["pref_key"].isin(K.GRAND_LOME)
+
+
+def prefectures(region: str | None) -> list[tuple[str, str]]:
+    d = CANTONS if not region else CANTONS[CANTONS["region"] == region]
+    return sorted({(k, PREF_LABEL[k]) for k in d["pref_key"].unique()}, key=lambda x: x[1])
+
+
+# ---------------------------------------------------------------------------
+# Filtres
+# ---------------------------------------------------------------------------
+def filt_cantons(region=None, pref=None) -> pd.DataFrame:
+    d = CANTONS
+    if region:
+        d = d[d["region"] == region]
+    if pref:
+        d = d[d["pref_key"] == pref]
+    return d
+
+
+def filt_points(region=None, pref=None) -> pd.DataFrame:
+    d = POINTS
+    if region:
+        d = d[d["region"] == region]
+    if pref:
+        d = d[d["pref_key"] == pref]
+    return d
+
+
+# ---------------------------------------------------------------------------
+# Indicateurs
+# ---------------------------------------------------------------------------
+SUM_COLS = ["pop_2022", "pop_ref", "n_ouvrages", "n_eau", "capacite", "capacite_fonct", "n_exposes",
+            "n_pea", "n_pea_nonfonct", "n_PMH", "n_BF", "n_PEA", "n_CHATEAU", "n_COSO"]
+
+
+def indicators(df: pd.DataFrame) -> pd.DataFrame:
+    d = df.copy()
+    cap = d["capacite_fonct"].clip(lower=0)
+    d["taux_desserte"] = np.where(d["pop_ref"] > 0, np.minimum(cap / d["pop_ref"], 1) * 100, np.nan)
+    d["hab_par_epe"] = np.where(cap > 0, d["pop_ref"] / (cap / K.EPE_HAB), np.nan)
+    d["pop_non_desservie"] = (d["pop_ref"] - cap).clip(lower=0)
+    d["deficit_epe"] = np.ceil(d["pop_non_desservie"] / K.EPE_HAB)
+    d["part_exposes"] = np.where(d["n_eau"] > 0, d["n_exposes"] / d["n_eau"] * 100, 0)
+    return d
+
+
+def aggregate(level: str, region=None, pref=None) -> pd.DataFrame:
+    """level in region|prefecture|commune|canton. Ajoute les ouvrages non
+    rattaches a un canton aux niveaux prefecture et region."""
+    c = filt_cantons(region, pref)
+    if level == "canton":
+        d = c.copy()
+        d["nom"] = d["canton"]
+        d["geo_id"] = d["cid"]
+        return indicators(d)
+    keys = {"region": ["region"], "prefecture": ["region", "pref_key"],
+            "commune": ["region", "pref_key", "commune_key"]}[level]
+    agg = {k: "sum" for k in SUM_COLS}
+    agg["fri_moy"] = "mean"
+    d = c.groupby(keys, as_index=False).agg(agg)
+    if level in ("region", "prefecture"):
+        h = HORS.copy()
+        h["region"] = h["pref_key"].map(PREF_REGION)
+        if region:
+            h = h[h["region"] == region]
+        if pref:
+            h = h[h["pref_key"] == pref]
+        h = h.groupby(keys, as_index=False)[["capacite", "capacite_fonct", "n_eau", "n_ouvrages"]].sum()
+        d = d.merge(h, on=keys, how="left", suffixes=("", "_h"))
+        for col in ["capacite", "capacite_fonct", "n_eau", "n_ouvrages"]:
+            d[col] = d[col] + d[f"{col}_h"].fillna(0)
+            d = d.drop(columns=f"{col}_h")
+    if level == "region":
+        d["nom"] = d["region"]
+        d["geo_id"] = d["region"]
+    elif level == "prefecture":
+        d["nom"] = d["pref_key"].map(PREF_LABEL)
+        d["geo_id"] = d["pref_key"]
+    else:
+        d["nom"] = d["commune_key"].str.title()
+        d["prefecture"] = d["pref_key"].map(PREF_LABEL)
+        d["geo_id"] = d["commune_key"]
+    return indicators(d)
+
+
+def national(region=None, pref=None) -> dict:
+    d = aggregate("region", region, pref)
+    s = d[SUM_COLS].sum()
+    cap = s["capacite_fonct"]
+    return {
+        "pop_ref": s["pop_ref"], "n_eau": s["n_eau"], "capacite": cap,
+        "taux": min(cap / s["pop_ref"], 1) * 100 if s["pop_ref"] else np.nan,
+        "deficit": float(indicators(d)["deficit_epe"].sum()),
+        "non_desservie": float(indicators(d)["pop_non_desservie"].sum()),
+        "hab_epe": s["pop_ref"] / (cap / K.EPE_HAB) if cap else np.nan,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Score de priorite (canton)
+# ---------------------------------------------------------------------------
+def pct_rank(s: pd.Series) -> pd.Series:
+    return s.rank(pct=True, method="average").fillna(0)
+
+
+def priority(weights: dict, excl_lome: bool = True, region=None, pref=None) -> pd.DataFrame:
+    d = aggregate("canton")  # score calcule a l'echelle nationale, puis filtre
+    if excl_lome:
+        d = d[~d["grand_lome"]]
+    comp = pd.DataFrame(index=d.index)
+    comp["deficit"] = 1 - d["taux_desserte"].fillna(0) / 100
+    comp["pop"] = pct_rank(d["pop_non_desservie"])
+    expo_pts = d["part_exposes"] / 100
+    expo_zone = d["part_cellules_risque"].fillna(0)
+    comp["risque"] = np.maximum(pct_rank(expo_pts.where(expo_pts > 0)).where(expo_pts > 0, 0),
+                                np.clip(expo_zone * 5, 0, 1))
+    comp["fonct"] = np.where(d["n_pea"] > 0, d["n_pea_nonfonct"] / d["n_pea"].replace(0, np.nan), 0)
+    comp["durable"] = ((d["n_PEA"] + d["n_COSO"] + d["n_CHATEAU"] + d["n_BF"]) == 0).astype(float)
+    comp = comp.fillna(0)
+    w = pd.Series(weights, dtype=float)
+    tot = w.sum() or 1
+    d = d.copy()
+    d["score"] = (comp[w.index] * w).sum(axis=1) / tot * 100
+    for c in comp.columns:
+        d[f"comp_{c}"] = comp[c] * 100
+    d["classe"] = pd.cut(d["score"], [-1, 30, 45, 60, 101], labels=["Faible", "Modérée", "Élevée", "Critique"]).astype(str)
+    d["rang"] = d["score"].rank(ascending=False, method="first").astype(int)
+    if region:
+        d = d[d["region"] == region]
+    if pref:
+        d = d[d["pref_key"] == pref]
+    return d.sort_values("score", ascending=False)
+
+
+DEFAULT_WEIGHTS = {"deficit": 40, "pop": 25, "risque": 15, "fonct": 10, "durable": 10}
+
+
+# ---------------------------------------------------------------------------
+# Simulation d'investissement
+# ---------------------------------------------------------------------------
+def simulate(p: dict, prio: pd.DataFrame) -> pd.DataFrame:
+    """p : horizon, objectif, cap_pmh, cap_bf, cap_pea, panne, techno, budget (FCFA),
+    protect (bool), couts (dict). prio : sortie de priority() (ordre = priorite)."""
+    d = prio.copy()
+    fact = (1 + K.TAUX_CROISSANCE) ** (p["horizon"] - K.ANNEE_RECENSEMENT)
+    d["pop_h"] = d["pop_2022"] * fact
+    panne = p["panne"] / 100
+    capP, capB, capE = p["cap_pmh"], p["cap_bf"], p["cap_pea"]
+    cap_fonct = (d["n_PMH"] * capP * (1 - panne) + d["n_BF"] * capB + d["n_pea_fonct"] * capE
+                 + d["n_CHATEAU"] * K.CAPACITE_DEFAUT["CHATEAU"] + d["n_COSO"] * capE)
+    d["cap_avant"] = cap_fonct
+    cible = d["pop_h"] * p["objectif"] / 100
+    # 1) maintenance : remise en service des PMH en panne et des PEA incomplets,
+    #    dans la limite du besoin du canton
+    besoin = (cible - cap_fonct).clip(lower=0)
+    n_pmh_ko = np.round(d["n_PMH"] * panne)
+    r_pmh = np.minimum(n_pmh_ko, np.ceil(besoin / capP))
+    besoin2 = (besoin - r_pmh * capP).clip(lower=0)
+    r_pea = np.minimum(d["n_pea_nonfonct"], np.ceil(besoin2 / capE))
+    cap_rehab = r_pmh * capP + r_pea * capE
+    gap = (besoin - cap_rehab).clip(lower=0)
+    # 2) nouveaux ouvrages
+    c = p["couts"]
+    tech = p["techno"]
+    if tech == "pmh":
+        n_new = np.ceil(gap / capP); cost_new = n_new * c["PMH"]; cap_new = n_new * capP
+    elif tech == "pv":
+        n_new = np.ceil(gap / capE); cost_new = n_new * c["PV"]; cap_new = n_new * capE
+    elif tech == "pea":
+        n_new = np.ceil(gap / capE); cost_new = n_new * c["PEA"]; cap_new = n_new * capE
+    else:
+        n_pv = np.ceil(gap / 2 / capE); n_pm = np.ceil(gap / 2 / capP)
+        n_new = n_pv + n_pm; cost_new = n_pv * c["PV"] + n_pm * c["PMH"]; cap_new = n_pv * capE + n_pm * capP
+    d["n_rehab"] = r_pmh + r_pea
+    d["cout_rehab"] = r_pmh * c["PMH_REHAB"] + r_pea * c["PEA_REHAB"]
+    d["n_neufs"] = n_new
+    d["cout_neufs"] = cost_new + n_new * c["ENTRETIEN"]
+    d["n_protect"] = d["n_exposes"] if p["protect"] else 0
+    d["cout_protect"] = d["n_protect"] * c["PROTECT"]
+    d["cout_total"] = d["cout_rehab"] + d["cout_neufs"] + d["cout_protect"]
+    d["cap_apres"] = cap_fonct + cap_rehab + cap_new
+    d["gain"] = (np.minimum(d["cap_apres"], d["pop_h"]) - np.minimum(cap_fonct, d["pop_h"])).clip(lower=0)
+    d = d.sort_values("score", ascending=False)
+    d["cumul"] = d["cout_total"].cumsum()
+    budget = p["budget"]
+    d["finance"] = True if not budget else d["cumul"] <= budget
+    return d
+
+
+def sim_summary(d: pd.DataFrame) -> dict:
+    f = d[d["finance"]]
+    pop = d["pop_h"].sum()
+    avant = np.minimum(d["cap_avant"], d["pop_h"]).sum()
+    apres = avant + f["gain"].sum()
+    return {
+        "cout": f["cout_total"].sum(), "neufs": f["n_neufs"].sum(), "rehab": f["n_rehab"].sum(),
+        "gain": f["gain"].sum(), "taux_avant": avant / pop * 100 if pop else 0,
+        "taux_apres": apres / pop * 100 if pop else 0, "n_cantons": int((f["cout_total"] > 0).sum()),
+        "cout_total_besoin": d["cout_total"].sum(),
+    }

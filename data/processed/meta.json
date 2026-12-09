@@ -1,0 +1,181 @@
+{
+ "annee_recensement": 2022,
+ "annee_reference": 2026,
+ "taux_croissance": 0.024,
+ "capacite": {
+  "PMH": 250,
+  "BF": 500,
+  "PEA": 500,
+  "CHATEAU": 500,
+  "COSO": 500
+ },
+ "categories": {
+  "PMH": "Pompe à motricité humaine (PMH)",
+  "BF": "Borne-fontaine",
+  "PEA": "Poste d'eau autonome (PEA)",
+  "CHATEAU": "Château d'eau / forage",
+  "COSO": "Forage photovoltaïque COSO",
+  "DIGUE": "Digue / petit barrage",
+  "BARRAGE": "Barrage (AEP / irrigation)",
+  "AGENCE": "Agence TdE"
+ },
+ "fri_seuils": {
+  "p50": 0.015,
+  "p90": 0.025,
+  "p99": 0.06
+ },
+ "pop_2022": 8095498.0,
+ "pop_ref": 8901094.183637355,
+ "cost_ref": {
+  "coso_construction_median": 16689495.5,
+  "coso_rehab_median": 14156948.5,
+  "coso_min": 4514680.0,
+  "coso_max": 24388889.0,
+  "coso_n": 215,
+  "coso_entretien": 250000.0
+ },
+ "log": [
+  {
+   "etape": "Doublons",
+   "detail": "Pompe à motricité humaine (PMH) : lignes supprimées (même point, même localité)",
+   "n": 429.0
+  },
+  {
+   "etape": "Doublons",
+   "detail": "Borne-fontaine : lignes supprimées (même point, même localité)",
+   "n": 2.0
+  },
+  {
+   "etape": "Doublons",
+   "detail": "Poste d'eau autonome (PEA) : lignes supprimées (même point, même localité)",
+   "n": 36.0
+  },
+  {
+   "etape": "Doublons",
+   "detail": "Château d'eau / forage : lignes supprimées (même point, même localité)",
+   "n": 0.0
+  },
+  {
+   "etape": "Doublons",
+   "detail": "Digue / petit barrage : lignes supprimées (même point, même localité)",
+   "n": 0.0
+  },
+  {
+   "etape": "Doublons",
+   "detail": "Barrage (AEP / irrigation) : lignes supprimées (même point, même localité)",
+   "n": 0.0
+  },
+  {
+   "etape": "Doublons",
+   "detail": "Agence TdE : lignes supprimées (même point, même localité)",
+   "n": 0.0
+  },
+  {
+   "etape": "Modalités",
+   "detail": "PEA : 'forage_type' recodé en état d'équipement (5 modalités harmonisées)",
+   "n": null
+  },
+  {
+   "etape": "Modalités",
+   "detail": "Agences TdE : '{Utilise}', 'Nsp', 'Nsp ', 'N/a' harmonisés",
+   "n": null
+  },
+  {
+   "etape": "Modalités",
+   "detail": "Organismes : 'TDE'/'TdE', 'Nsp', 'autre' harmonisés",
+   "n": null
+  },
+  {
+   "etape": "Fichiers redondants",
+   "detail": "PMH (2 exports identiques), digues (2), bornes TdE/HV et châteaux TdE (sous-ensembles des fichiers globaux) : un seul fichier conservé par type",
+   "n": null
+  },
+  {
+   "etape": "Valeurs aberrantes",
+   "detail": "COSO : profondeurs de forage < 10 m ou > 300 m écartées",
+   "n": 6.0
+  },
+  {
+   "etape": "Valeurs aberrantes",
+   "detail": "COSO : débits > 50 m³/h écartés",
+   "n": 2.0
+  },
+  {
+   "etape": "Population",
+   "detail": "Numéro de commune dupliqué corrigé -> AMOU 3",
+   "n": null
+  },
+  {
+   "etape": "Population",
+   "detail": "Numéro de commune dupliqué corrigé -> EST MONO 3",
+   "n": null
+  },
+  {
+   "etape": "Population",
+   "detail": "595 cantons/quartiers extraits ; population totale",
+   "n": 8095498.0
+  },
+  {
+   "etape": "Territoires",
+   "detail": "Préfectures inventaire sans population : aucune",
+   "n": null
+  },
+  {
+   "etape": "Territoires",
+   "detail": "Ouvrages rattachés à un canton du recensement : 95.6%",
+   "n": null
+  },
+  {
+   "etape": "Territoires",
+   "detail": "Préfectures cartographiées : 39/39",
+   "n": null
+  },
+  {
+   "etape": "Territoires",
+   "detail": "Polygones de cantons associés à la population : 357/373",
+   "n": null
+  },
+  {
+   "etape": "Territoires",
+   "detail": "Ouvrages rattachés à leur canton par localisation GPS (repli)",
+   "n": 709.0
+  },
+  {
+   "etape": "Territoires",
+   "detail": "Taux final de rattachement au canton : 98.8%",
+   "n": null
+  },
+  {
+   "etape": "Coordonnées",
+   "detail": "COSO : coordonnées nulles (0,0) remplacées par le centre du canton",
+   "n": 135.0
+  },
+  {
+   "etape": "Doublons",
+   "detail": "COSO : forages déjà présents dans l'inventaire PEA (< 50 m), non recomptés",
+   "n": 0.0
+  },
+  {
+   "etape": "Inondation",
+   "detail": "Grille FRI 1 km : 57,738 cellules ; seuils naturels 0,015 / 0,025 / 0,06 ; part des cellules en risque élevé ou très élevé : 2.0%",
+   "n": null
+  },
+  {
+   "etape": "Inondation",
+   "detail": "Ouvrages en zone de risque élevé ou très élevé ",
+   "n": 4362.0
+  },
+  {
+   "etape": "Indicateurs",
+   "detail": "Table canton : 595 unités, 355 cartographiées",
+   "n": null
+  },
+  {
+   "etape": "Territoires",
+   "detail": "Ouvrages non rattachés à un canton (comptés au niveau préfecture)",
+   "n": 254.0
+  }
+ ],
+ "n_points": 22002,
+ "n_eau": 21526
+}
