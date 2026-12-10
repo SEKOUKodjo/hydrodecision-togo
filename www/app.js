@@ -133,3 +133,82 @@
     }) || reflowCharts(), 60);
   });
 })();
+
+// ---------------- Ponderation du score de priorite : mode automatique (total = 100 %) ou libre
+(function () {
+  const KEYS = ["deficit", "pop", "risque", "fonct", "durable"];
+  const DEF = { deficit: 40, pop: 25, risque: 15, fonct: 10, durable: 10 };
+  let mode = "auto", busy = false, ref = null;  // ref : proportions des autres poids memorisees au debut du geste
+  const T = (k) => {
+    const l = document.documentElement.lang === "en" ? "en" : "fr";
+    return (window.I18N && I18N[k]) ? I18N[k][l] : k;
+  };
+  const ion = (k) => $("#w_" + k).data("ionRangeSlider");
+  const val = (k) => Number($("#w_" + k).val()) || 0;
+  const vals = () => Object.fromEntries(KEYS.map((k) => [k, val(k)]));
+
+  // repartit `total` (entier) selon des proportions, avec arrondi au plus fort reste
+  function share(total, weights) {
+    const keys = Object.keys(weights);
+    let sum = keys.reduce((a, k) => a + weights[k], 0);
+    const base = sum > 0 ? weights : Object.fromEntries(keys.map((k) => [k, 1]));
+    sum = sum > 0 ? sum : keys.length;
+    const raw = keys.map((k) => ({ k, x: (base[k] * total) / sum }));
+    const out = Object.fromEntries(raw.map((r) => [r.k, Math.floor(r.x)]));
+    let rest = total - Object.values(out).reduce((a, b) => a + b, 0);
+    raw.sort((a, b) => (b.x - Math.floor(b.x)) - (a.x - Math.floor(a.x)));
+    for (let i = 0; rest > 0; i = (i + 1) % raw.length, rest--) out[raw[i].k] += 1;
+    return out;
+  }
+  function setAll(v) {
+    ref = null;
+    busy = true;
+    KEYS.forEach((k) => { const s = ion(k); if (s && val(k) !== v[k]) s.update({ from: v[k] }); });
+    busy = false;
+    KEYS.forEach((k) => $("#w_" + k).trigger("change"));
+    refresh();
+  }
+  function refresh() {
+    const v = vals(), tot = KEYS.reduce((a, k) => a + v[k], 0);
+    const box = document.getElementById("w-total");
+    if (!box) return;
+    const ok = tot === 100;
+    box.className = "w-total " + (ok ? "ok" : "warn");
+    box.innerHTML = `<b>${T("w_total")} : ${tot} %</b><span>${T(mode === "auto" ? "w_note_auto" : "w_note_libre")}</span>`;
+    KEYS.forEach((k) => {
+      const e = document.getElementById("w-eff-" + k);
+      if (!e) return;
+      const eff = tot > 0 ? (v[k] / tot) * 100 : 0;
+      e.textContent = (mode === "libre" && !ok) ? `${T("w_eff")} : ${eff.toFixed(1).replace(".", document.documentElement.lang === "en" ? "." : ",")} %` : "";
+    });
+    document.getElementById("w-norm").style.display = mode === "libre" ? "" : "none";
+    document.querySelectorAll("#w-mode button").forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
+  }
+  function normalize() { setAll(share(100, vals())); }
+
+  $(document).on("change", KEYS.map((k) => "#w_" + k).join(","), function () {
+    if (busy) return;
+    if (mode === "auto") {
+      const k = this.id.slice(2), v = vals(), others = {};
+      KEYS.filter((o) => o !== k).forEach((o) => { others[o] = v[o]; });
+      if (!ref || ref.key !== k) ref = { key: k, others: { ...others } };
+      const sumOthers = Object.values(others).reduce((a, b) => a + b, 0);
+      if (v[k] + sumOthers !== 100) {
+        const res = share(Math.max(0, 100 - v[k]), ref.others);
+        busy = true;
+        Object.keys(res).forEach((o) => { const s = ion(o); if (s && val(o) !== res[o]) { s.update({ from: res[o] }); $("#w_" + o).trigger("change"); } });
+        busy = false;
+      }
+    }
+    refresh();
+  });
+  $(document).on("click", "#w-mode button", function () {
+    mode = this.dataset.mode; ref = null;
+    if (mode === "auto" && KEYS.reduce((a, k) => a + val(k), 0) !== 100) normalize();
+    refresh();
+  });
+  $(document).on("click", "#w-norm", normalize);
+  $(document).on("click", "#w-reset", () => setAll({ ...DEF }));
+  $(document).on("shiny:sessioninitialized", () => setTimeout(refresh, 300));
+  $(document).on("click", ".lang-switch button", () => setTimeout(refresh, 50));
+})();

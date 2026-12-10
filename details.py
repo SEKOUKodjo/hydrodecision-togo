@@ -210,7 +210,11 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                         f"<b>Exposition aux inondations ({w['risque']} %)</b> : part des points d'eau exposés, ou part du territoire en zone à risque.",
                         f"<b>Ouvrages non fonctionnels ({w['fonct']} %)</b> : part des PEA incomplets ou non équipés.",
                         f"<b>Absence d'ouvrage motorisé ({w['durable']} %)</b> : canton desservi uniquement par des pompes manuelles.",
-                        "Classes : critique ≥ 60, élevée ≥ 45, modérée ≥ 30, faible < 30. Les poids sont réglables.",
+                        "Classes : critique ≥ 60, élevée ≥ 45, modérée ≥ 30, faible < 30.",
+                        "<b>Réglage des poids :</b> en <b>ajustement automatique</b>, quand on fixe un poids, les quatre autres se "
+                        "recalculent en gardant leurs proportions pour que le total reste à 100 % (ex. : déficit à 50 % → 50 / 21 / 13 / 8 / 8). "
+                        "En <b>réglage libre</b>, chaque curseur est indépendant ; le calcul ramène le total à 100 % (poids effectifs affichés). "
+                        "« Ramener à 100 % » et « Poids par défaut » remettent les curseurs en ordre.",
                         "Le Grand Lomé est exclu par défaut, car il est desservi surtout par les branchements TdE, absents des données."]))
                     + section("Principaux constats (poids par défaut)", ul([
                         f"<b>{len(crit)} cantons en priorité critique</b>, soit {f0(crit['pop_ref'].sum())} habitants.",
@@ -223,7 +227,11 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                     f"<b>Flood exposure ({w['risque']}%)</b>: share of exposed water points, or share of the area in risk zones.",
                     f"<b>Non-functional facilities ({w['fonct']}%)</b>: share of incomplete or unequipped stand-alone posts.",
                     f"<b>No motorised facility ({w['durable']}%)</b>: canton served by handpumps only.",
-                    "Classes: critical ≥ 60, high ≥ 45, moderate ≥ 30, low < 30. Weights are adjustable.",
+                    "Classes: critical ≥ 60, high ≥ 45, moderate ≥ 30, low < 30.",
+                    "<b>Setting weights:</b> in <b>automatic balancing</b>, when one weight is set the other four are recalculated, "
+                    "keeping their proportions, so the total stays at 100% (e.g. coverage gap at 50% → 50 / 21 / 13 / 8 / 8). "
+                    "In <b>free setting</b>, each slider is independent; the calculation scales the total to 100% (effective weights shown). "
+                    "“Scale to 100%” and “Default weights” tidy the sliders.",
                     "Greater Lomé is excluded by default, as it is mainly served by TdE connections that are missing from the data."]))
                 + section("Key findings (default weights)", ul([
                     f"<b>{len(crit)} cantons in critical priority</b>, home to {f0(crit['pop_ref'].sum())} people.",
