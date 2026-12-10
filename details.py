@@ -213,7 +213,8 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                         "Classes : critique ≥ 60, élevée ≥ 45, modérée ≥ 30, faible < 30.",
                         "<b>Réglage des poids :</b> en <b>ajustement automatique</b>, quand on fixe un poids, les quatre autres se "
                         "recalculent en gardant leurs proportions pour que le total reste à 100 % (ex. : déficit à 50 % → 50 / 21 / 13 / 8 / 8). "
-                        "En <b>réglage libre</b>, chaque curseur est indépendant ; le calcul ramène le total à 100 % (poids effectifs affichés). "
+                        "En <b>réglage libre</b>, chaque curseur se règle indépendamment, mais le total ne peut pas dépasser 100 % : un curseur "
+                        "s'arrête à la valeur restante. Si le total est inférieur à 100 %, le calcul utilise les poids effectifs affichés. "
                         "« Ramener à 100 % » et « Poids par défaut » remettent les curseurs en ordre.",
                         "Le Grand Lomé est exclu par défaut, car il est desservi surtout par les branchements TdE, absents des données."]))
                     + section("Principaux constats (poids par défaut)", ul([
@@ -230,7 +231,8 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                     "Classes: critical ≥ 60, high ≥ 45, moderate ≥ 30, low < 30.",
                     "<b>Setting weights:</b> in <b>automatic balancing</b>, when one weight is set the other four are recalculated, "
                     "keeping their proportions, so the total stays at 100% (e.g. coverage gap at 50% → 50 / 21 / 13 / 8 / 8). "
-                    "In <b>free setting</b>, each slider is independent; the calculation scales the total to 100% (effective weights shown). "
+                    "In <b>free setting</b>, each slider is set independently, but the total cannot exceed 100%: a slider stops at the "
+                    "remaining value. If the total is below 100%, the calculation uses the effective weights shown. "
                     "“Scale to 100%” and “Default weights” tidy the sliders.",
                     "Greater Lomé is excluded by default, as it is mainly served by TdE connections that are missing from the data."]))
                 + section("Key findings (default weights)", ul([

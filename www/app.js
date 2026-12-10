@@ -174,7 +174,10 @@
     if (!box) return;
     const ok = tot === 100;
     box.className = "w-total " + (ok ? "ok" : "warn");
-    box.innerHTML = `<b>${T("w_total")} : ${tot} %</b><span>${T(mode === "auto" ? "w_note_auto" : "w_note_libre")}</span>`;
+    const reste = 100 - tot;
+    const note = mode === "auto" ? T("w_note_auto")
+      : T("w_note_libre") + (reste > 0 ? " " + T("w_reste").replace("{x}", reste) : "");
+    box.innerHTML = `<b>${T("w_total")} : ${tot} %</b><span>${note}</span>`;
     KEYS.forEach((k) => {
       const e = document.getElementById("w-eff-" + k);
       if (!e) return;
@@ -198,6 +201,17 @@
         busy = true;
         Object.keys(res).forEach((o) => { const s = ion(o); if (s && val(o) !== res[o]) { s.update({ from: res[o] }); $("#w_" + o).trigger("change"); } });
         busy = false;
+      }
+    } else {
+      // reglage libre : le total ne peut pas depasser 100 % ; le curseur deplace est plafonne
+      const k = this.id.slice(2), v = vals();
+      const autres = KEYS.filter((o) => o !== k).reduce((a, o) => a + v[o], 0);
+      const max = Math.max(0, 100 - autres);
+      if (v[k] > max) {
+        busy = true;
+        ion(k).update({ from: max });
+        busy = false;
+        $("#w_" + k).trigger("change");
       }
     }
     refresh();
