@@ -72,7 +72,8 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                         "<b>Repères internationaux :</b> OMS/UNICEF (ODD 6.1) : point d'eau amélioré à 30 min maximum aller-retour ; "
                         "Sphere : 250 pers./robinet, 500 pers./pompe manuelle, distance de 500 m maximum.",
                         f"<b>Population :</b> estimation pour {dl}, à partir du RGPH-5 (novembre 2022) et d'une croissance de "
-                        f"{K.TAUX_CROISSANCE*100:.1f} %/an appliquée au nombre de mois écoulés. L'estimation se met à jour chaque mois."]))
+                        f"{K.TAUX_CROISSANCE*100:.1f}".replace(".", ",") + " %/an (taux d'accroissement annuel moyen 2010-2022, INSEED, RGPH-5) appliquée au nombre "
+                        "de mois écoulés. L'estimation se met à jour chaque mois."]))
                     + section("Principaux constats", ul([
                         f"<b>Desserte théorique nationale :</b> {f1(nat['taux'])} % ; environ <b>{f0(nat['non_desservie'])} habitants</b> sans accès théorique.",
                         f"<b>Déficit :</b> {f0(nat['deficit'])} EPE manquants pour atteindre la norme.",
@@ -93,7 +94,7 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                     "<b>International benchmarks:</b> WHO/UNICEF (SDG 6.1): improved source within a 30-minute round trip; "
                     "Sphere: 250 people/tap, 500 people/handpump, within 500 m.",
                     f"<b>Population:</b> estimate for {dl}, based on the RGPH-5 census (November 2022) and {K.TAUX_CROISSANCE*100:.1f}%/yr "
-                    "growth applied to the number of elapsed months. The estimate updates every month."]))
+                    "growth (2010-2022 average annual rate, INSEED, RGPH-5) applied to the number of elapsed months. The estimate updates every month."]))
                 + section("Key findings", ul([
                     f"<b>National theoretical coverage:</b> {nat['taux']:.1f}%; about <b>{f0(nat['non_desservie'])} people</b> without theoretical access.",
                     f"<b>Deficit:</b> {f0(nat['deficit'])} WPE missing to meet the standard.",

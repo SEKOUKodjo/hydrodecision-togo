@@ -30,7 +30,9 @@ DIRECTION = {
 EPE_HAB = 250
 CAPACITE_DEFAUT = {"PMH": 250, "BF": 500, "PEA": 500, "CHATEAU": 500, "COSO": 500}
 CAP_MIN, CAP_MAX = 250, 500
-TAUX_CROISSANCE = 0.024
+# Taux d'accroissement annuel moyen 2010-2022 : 2,3 % (INSEED, RGPH-5, Resultats definitifs,
+# depliant du 2 avril 2023). Controle : (8 095 498 / 6 191 155) ^ (1/12) - 1 = 2,26 %.
+TAUX_CROISSANCE = 0.023
 ANNEE_RECENSEMENT = 2022
 MOIS_RECENSEMENT = 11     # RGPH-5 : novembre 2022
 TAUX_PANNE_DEFAUT = 25   # % de PMH hors service (Foster et al., 2019 : ~1 sur 4 en Afrique subsaharienne)

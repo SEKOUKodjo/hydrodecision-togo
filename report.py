@@ -208,11 +208,11 @@ def build_pdf(p: dict, s: dict, sim, lang: str, scope: str, couts: dict, col: st
     el.append(t)
     el.append(Spacer(1, 6))
     el.append(Paragraph(
-        ("Hypothèses : norme nationale 1 EPE = 250 habitants ; population RGPH-5 (novembre 2022) estimée à la fin de l'année cible avec une croissance de 2,4 %/an ; maintenance "
+        ("Hypothèses : norme nationale 1 EPE = 250 habitants ; population RGPH-5 (novembre 2022) estimée à la fin de l'année cible avec une croissance de 2,3 %/an (INSEED, RGPH-5) ; maintenance "
          "réalisée avant toute construction ; desserte théorique (capacité normative / population), hors branchements privés TdE. "
          "Taux de panne des PMH : revue Foster et al. (2019). Coûts « hypothèse » à valider avec les bordereaux officiels.")
         if fr else
-        ("Assumptions: national standard 1 WPE = 250 people; RGPH-5 census (November 2022) population estimated at the end of the target year with 2.4%/yr growth; maintenance done before any "
+        ("Assumptions: national standard 1 WPE = 250 people; RGPH-5 census (November 2022) population estimated at the end of the target year with 2.3%/yr growth (INSEED, RGPH-5); maintenance done before any "
          "construction; theoretical coverage (normative capacity / population), excluding private TdE connections. "
          "Handpump breakdown rate: Foster et al. (2019). Assumed costs to be validated with official price schedules."),
         ST["small"]))

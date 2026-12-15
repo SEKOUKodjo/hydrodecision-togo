@@ -39,7 +39,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 # ---------------------------------------------------------------------------
 ANNEE_RECENSEMENT = 2022
 ANNEE_REFERENCE = 2026
-TAUX_CROISSANCE = 0.024  # accroissement annuel moyen (hypothese RGPH)
+TAUX_CROISSANCE = 0.023  # accroissement annuel moyen 2010-2022 (INSEED, RGPH-5, resultats definitifs 2023)
 
 # Capacite normative d'un ouvrage = nombre d'habitants desservis (norme EPE
 # Togo : 1 EPE = 250 hab. ; un robinet de borne-fontaine / PEA = 2 EPE).

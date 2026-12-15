@@ -1,7 +1,7 @@
 {
  "annee_recensement": 2022,
  "annee_reference": 2026,
- "taux_croissance": 0.024,
+ "taux_croissance": 0.023,
  "capacite": {
   "PMH": 250,
   "BF": 500,
@@ -25,7 +25,7 @@
   "p99": 0.06
  },
  "pop_2022": 8095498.0,
- "pop_ref": 8901094.183637355,
+ "pop_ref": 8866375.183800917,
  "cost_ref": {
   "coso_construction_median": 16689495.5,
   "coso_rehab_median": 14156948.5,

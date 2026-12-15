@@ -58,7 +58,7 @@ Les cartes restent en Plotly (MapLibre). L'onglet Recommandations produit un **r
   pompe à motricité humaine = 250 ; borne-fontaine, PEA, forage solaire, château d'eau = 500 (soit 2 EPE).
 - **Repères internationaux :** OMS/UNICEF (ODD 6.1), point amélioré à 30 min maximum aller-retour ;
   Sphere, 250 pers./robinet, 500 pers./pompe manuelle, 500 m maximum.
-- **Population :** **estimation au mois près** à partir du RGPH-5 (novembre 2022) et d'une croissance de 2,4 %/an
+- **Population :** **estimation au mois près** à partir du RGPH-5 (novembre 2022) et d'une croissance de 2,3 %/an (taux d'accroissement annuel moyen 2010-2022, INSEED, RGPH-5)
   appliquée au nombre de mois écoulés. Par défaut, le mois en cours : l'estimation se met à jour seule chaque mois.
   Le panneau Filtres permet de choisir une autre date (de novembre 2022 au mois en cours). La simulation estime
   la population à la fin de l'année cible.
