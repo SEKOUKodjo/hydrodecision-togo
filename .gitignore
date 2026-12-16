@@ -6,3 +6,7 @@ rsconnect-python/
 *.zip
 .DS_Store
 Thumbs.db
+
+# Supports de presentation (hors depot)
+HydroDecision_Togo_Presentation.pptx
+HydroDecision_Togo_Questions_Reponses.docx
