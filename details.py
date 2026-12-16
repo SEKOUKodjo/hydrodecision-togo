@@ -81,6 +81,8 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                         f"{s['best_reg']['nom']} la plus élevée ({f1(s['best_reg']['taux_desserte'])} %).",
                         f"<b>Fonctionnalité :</b> {f0(s['pea_ko'])} PEA sur {f0(s['pea_n'])} sont incomplets ou non équipés.",
                         f"<b>Inondations :</b> {f0(s['exp'])} points d'eau ({f1(s['exp_pct'])} %) se trouvent en zone de risque élevé ou très élevé."]))
+                    + section("Lecture des graphiques", "<p>Un clic sur une barre, une part d'anneau ou un territoire de la carte "
+                              "affiche un court commentaire chiffré. Un clic sur la légende masque une modalité.</p>")
                     + section("À retenir", "<p>Le taux de desserte est <b>théorique</b> : il rapporte la capacité normative des ouvrages à la population. "
                               "Il ne tient compte ni des branchements privés (importants dans le Grand Lomé), ni de la distance réelle, ni de la qualité de l'eau.</p>"))
         return (section("Context and objectives", "<p>This dashboard assesses drinking water access in Togo using open data on water "
@@ -102,6 +104,8 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                     f"{s['best_reg']['nom']} the highest ({s['best_reg']['taux_desserte']:.1f}%).",
                     f"<b>Functionality:</b> {f0(s['pea_ko'])} of {f0(s['pea_n'])} stand-alone posts are incomplete or not equipped.",
                     f"<b>Floods:</b> {f0(s['exp'])} water points ({s['exp_pct']:.1f}%) lie in high or very high risk zones."]))
+                + section("Reading the charts", "<p>Clicking a bar, a donut slice or a map area shows a short comment with "
+                          "figures. Clicking the legend hides a category.</p>")
                 + section("Keep in mind", "<p>Coverage is <b>theoretical</b>: normative facility capacity divided by population. It ignores "
                           "private connections (major in Greater Lomé), actual distance and water quality.</p>"))
 

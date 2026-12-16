@@ -703,7 +703,8 @@ def server(input, output, session):
         d = prio().copy()
         d["nom"] = d["canton"]
         return plot(M.choropleth(d, "canton", "score", tr("i_score", lg), theme.get(), lg, input.bm_prio(), height=660,
-                                 scale="prio", region=r, pref=p, commune=com(), cmin=0, cmax=100, hover_fmt=":.0f"))
+                                 scale="prio", region=r, pref=p, commune=com(), cmin=0, cmax=100, hover_fmt=":.0f",
+                                 note="priorite"))
 
     # ------------------------------------------------------------- RECOMMANDATIONS
     def couts():

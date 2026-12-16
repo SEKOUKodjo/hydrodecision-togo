@@ -30,6 +30,13 @@
         const bb = this._ct.getBBox(); this._ct.attr({ y: cy - bb.height / 2 + 12 });
       } };
     }
+    // clic sur un element : fiche de commentaire (la legende garde son comportement)
+    opts.plotOptions = opts.plotOptions || {};
+    opts.plotOptions.series = opts.plotOptions.series || {};
+    opts.plotOptions.series.cursor = "pointer";
+    opts.plotOptions.series.point = { events: { click: function () {
+      if (this.options.cnote && window.showNote) window.showNote(this.options.ctitle, this.options.cnote, this.series.chart.container);
+    } } };
     const el = document.getElementById(id);
     if (el) Highcharts.chart(el, opts);
   };
@@ -225,4 +232,61 @@
   $(document).on("click", "#w-reset", () => setAll({ ...DEF }));
   $(document).on("shiny:sessioninitialized", () => setTimeout(refresh, 300));
   $(document).on("click", ".lang-switch button", () => setTimeout(refresh, 50));
+})();
+
+// ---------------- Fiche de commentaire au clic sur un graphique ou une carte
+(function () {
+  let box = null, timer = null, openedAt = 0;
+  function ensure() {
+    if (box) return box;
+    box = document.createElement("div");
+    box.className = "note-card"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite");
+    box.innerHTML = '<div class="note-head"><span class="note-dot"></span><b class="note-title"></b>' +
+                    '<button type="button" class="note-close" aria-label="Fermer">&times;</button></div><div class="note-text"></div>';
+    document.body.appendChild(box);
+    box.querySelector(".note-close").addEventListener("click", hide);
+    return box;
+  }
+  function hide() { if (box) box.classList.remove("show"); clearTimeout(timer); }
+  window.showNote = function (title, text, anchor) {
+    if (!text) return;
+    const b = ensure();
+    b.querySelector(".note-title").textContent = title || "";
+    b.querySelector(".note-text").innerHTML = text;
+    // du cote oppose au graphique clique, pour ne jamais cacher ses libelles
+    // place la fiche du cote ou il reste le plus d'espace, et a l'oppose vertical du graphique
+    const r = anchor ? anchor.getBoundingClientRect() : { left: 0, right: 0, top: 0, bottom: 0 };
+    const side = document.getElementById("sidebar");
+    const xmin = side && side.offsetParent !== null && getComputedStyle(side).transform === "none" ? side.getBoundingClientRect().right : 0;
+    const libreG = r.left - xmin, libreD = window.innerWidth - r.right;
+    const gauche = libreG > libreD;
+    // en bas par defaut ; en haut seulement si le graphique occupe toute la largeur et le bas de l'ecran
+    const haut = Math.max(libreG, libreD) < 350 && (r.top + r.bottom) / 2 > window.innerHeight / 2;
+    b.classList.toggle("left", gauche); b.classList.toggle("right", !gauche); b.classList.toggle("top", haut);
+    b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+    openedAt = Date.now();
+    clearTimeout(timer); timer = setTimeout(hide, 10000);
+  };
+  document.addEventListener("click", (e) => {
+    if (!box || !box.classList.contains("show") || Date.now() - openedAt < 400 || box.contains(e.target)) return;
+    hide();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+  $(document).on("click", ".side-link", hide);
+
+  // cartes Plotly : clic sur un territoire ou un point
+  function bindPlotly() {
+    document.querySelectorAll(".js-plotly-plot").forEach((gd) => {
+      if (gd.dataset.noteBound || typeof gd.on !== "function") return;
+      gd.dataset.noteBound = "1";
+      gd.on("plotly_click", (ev) => {
+        const pt = ev && ev.points && ev.points[0];
+        if (!pt) return;
+        const cd = pt.customdata || [];
+        if (pt.text) showNote(cd[0] || pt.location, pt.text, gd);
+        else if (cd.length) showNote(cd[0], cd.slice(1).filter((x) => x !== "" && x != null).join(" · "), gd);
+      });
+    });
+  }
+  $(document).on("shiny:value", () => { setTimeout(bindPlotly, 300); setTimeout(bindPlotly, 1200); });
 })();

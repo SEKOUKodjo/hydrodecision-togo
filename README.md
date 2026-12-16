@@ -44,7 +44,9 @@ Le bandeau du ministère reste **figé** en haut de l'écran. Le bouton **Filtre
 ouvre le panneau **Région / Préfecture / Commune** (listes liées) et **date d'estimation**, qui s'appliquent à tous
 les onglets ; un point orange signale un filtre actif. Un maire peut ainsi consulter le besoin de sa commune.
 
-Les graphiques utilisent **Highcharts** (anneaux, camemberts, barres) : un clic sur une modalité de la légende la masque.
+Les graphiques utilisent **Highcharts** (anneaux, camemberts, barres) : un clic sur une modalité de la légende la masque,
+et un clic sur un élément (barre, part d'anneau, territoire de la carte) affiche une courte fiche de commentaire chiffré
+(module `notes.py`), placée à côté du graphique sans en cacher les libellés.
 Les cartes restent en Plotly (MapLibre). L'onglet Recommandations produit un **rapport PDF** décrivant le scénario choisi
 (paramètres, résultats, investissement par région, cantons prioritaires, propositions, coûts et sources).
 

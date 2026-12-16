@@ -10,6 +10,7 @@ import plotly.graph_objects as go
 import config as K
 import data as D
 from i18n import tr, cat, mod, GROUPE_LABEL
+import notes as N
 
 FONT = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
 CENTER = {"lat": 8.62, "lon": 0.95}
@@ -89,7 +90,7 @@ def zoom_for(region, pref, commune=None):
 
 def choropleth(agg: pd.DataFrame, level: str, value: str, label: str, theme, lang, basemap,
                height=480, scale="seq", region=None, pref=None, extra_traces=None, cmin=None, cmax=None,
-               hover_fmt=":,.0f", commune=None):
+               hover_fmt=":,.0f", commune=None, note="territoire"):
     geo_level = "canton" if level in ("canton", "commune") else level
     d = agg.dropna(subset=[value])
     if d.empty:
@@ -104,7 +105,10 @@ def choropleth(agg: pd.DataFrame, level: str, value: str, label: str, theme, lan
     zmin = cmin if cmin is not None else float(np.nanpercentile(d[value], 2))
     zmax = cmax if cmax is not None else float(np.nanpercentile(d[value], 98))
     line_col = "rgba(255,255,255,0.7)" if theme == "light" else "rgba(10,10,10,0.6)"
+    fn = {"territoire": N.territoire, "priorite": N.priorite, "risque": N.risque_canton}.get(note)
+    textes = [N.accord(fn(r, lang)) for _, r in d.iterrows()] if fn else None
     fig = go.Figure(go.Choroplethmap(
+        text=textes,
         geojson=D.GEO[geo_level], locations=d["geo_id"], z=d[value], featureidkey="id",
         colorscale=cs, zmin=zmin, zmax=zmax, marker=dict(opacity=0.82, line=dict(width=0.6, color=line_col)),
         customdata=np.c_[d["nom"], d["pop_ref"]],
@@ -168,5 +172,5 @@ def map_risque(agg_c, pts, theme, lang, basemap, region, pref, show_cells=True, 
     d = agg_c.copy()
     d["fri_aff"] = d["fri_moy"]
     fig = choropleth(d, "canton", "fri_aff", tr("i_fri", lang), theme, lang, basemap, height, scale="seq",
-                     region=region, pref=pref, extra_traces=extra, hover_fmt=":.4f", commune=commune)
+                     region=region, pref=pref, extra_traces=extra, hover_fmt=":.4f", commune=commune, note="risque")
     return fig
