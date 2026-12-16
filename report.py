@@ -113,7 +113,7 @@ def _footer(canvas, doc, lang):
     canvas.saveState()
     canvas.setFont("Vera", 7)
     canvas.setFillColor(MUTED)
-    canvas.drawString(1.8 * cm, 1.1 * cm, f"{K.APP_NAME} · {K.MINISTERE[lang]} ({K.MINISTERE_SIGLE})")
+    canvas.drawString(1.8 * cm, 1.1 * cm, K.MINISTERE[lang] + (f" ({K.MINISTERE_SIGLE})" if K.MINISTERE_SIGLE else ""))
     canvas.drawRightString(A4[0] - 1.8 * cm, 1.1 * cm, f"{doc.page}")
     canvas.restoreState()
 
@@ -132,7 +132,7 @@ def build_pdf(p: dict, s: dict, sim, lang: str, scope: str, couts: dict, col: st
     head = Table([[Image(LOGO, width=1.5 * cm, height=1.6 * cm),
                    [Paragraph(K.APP_NAME, ST["sub"]),
                     Paragraph("Rapport de simulation d'investissement" if fr else "Investment simulation report", ST["h1"]),
-                    Paragraph(f"{K.MINISTERE[lang]} ({K.MINISTERE_SIGLE}) · {scope} · {date.today():%d/%m/%Y}", ST["sub"])]]],
+                    Paragraph(f"{K.MINISTERE[lang]}{f' ({K.MINISTERE_SIGLE})' if K.MINISTERE_SIGLE else ''} · {scope} · {date.today():%d/%m/%Y}", ST["sub"])]]],
                  colWidths=[2 * cm, W - 2 * cm])
     head.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LINEBELOW", (0, 0), (-1, 0), 1.2, BLUE),
                               ("BOTTOMPADDING", (0, 0), (-1, -1), 8)]))

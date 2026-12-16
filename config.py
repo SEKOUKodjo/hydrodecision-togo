@@ -12,10 +12,10 @@ import os
 APP_NAME = "HydroDecision Togo"
 FOND_DEFAUT = os.environ.get("HYDRO_FOND", "clair")  # clair | sombre | sat | osm | aucun
 MINISTERE = {
-    "fr": "Ministère de l'Eau et de l'Hydraulique Villageoise",
-    "en": "Ministry of Water and Village Hydraulics",
+    "fr": "Ministère de l'Environnement, des Ressources forestières, de la Protection côtière et du Changement climatique",
+    "en": "Ministry of Environment, Forest Resources, Coastal Protection and Climate Change",
 }
-MINISTERE_SIGLE = "MEHV"
+MINISTERE_SIGLE = ""  # sigle officiel a renseigner ; vide = non affiche
 DIRECTION = {
     "fr": "Eau potable · Assainissement · Hydraulique villageoise",
     "en": "Drinking water · Sanitation · Village hydraulics",
