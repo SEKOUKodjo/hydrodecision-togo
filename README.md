@@ -156,14 +156,10 @@ copiez la commande proposée, puis exécutez-la. Elle a cette forme :
 rsconnect add --account <compte> --name <compte> --token <TOKEN> --secret <SECRET>
 ```
 
-**3. Déployer** depuis le dossier `hydrodecision_togo` :
-
-```powershell
-.\deploy_shinyapps.ps1 <compte>        # Windows
-```
+**3. Déployer** depuis le dossier du projet (remplacez `<compte>` par votre nom de compte) :
 
 ```bash
-./deploy_shinyapps.sh <compte>         # macOS / Linux
+rsconnect deploy shiny . --name <compte> --title hydrodecision-togo --exclude "data/raw/**" --exclude "data_prep.py" --exclude "requirements-prep.txt" --exclude "README.md"
 ```
 
 L'application est alors en ligne à l'adresse `https://<compte>.shinyapps.io/hydrodecision-togo/`.

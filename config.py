@@ -16,10 +16,6 @@ MINISTERE = {
     "en": "Ministry of Environment, Forest Resources, Coastal Protection and Climate Change",
 }
 MINISTERE_SIGLE = ""  # sigle officiel a renseigner ; vide = non affiche
-DIRECTION = {
-    "fr": "Eau potable · Assainissement · Hydraulique villageoise",
-    "en": "Drinking water · Sanitation · Village hydraulics",
-}
 
 # ---------------------------------------------------------------------------
 # Normes (capacite = habitants desservis par ouvrage)

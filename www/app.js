@@ -58,7 +58,6 @@
       if (window.I18N && I18N[k]) el.textContent = I18N[k][lang];
     });
     document.querySelectorAll("[data-min]").forEach((el) => { el.textContent = MIN[lang]; });
-    document.querySelectorAll("[data-dir]").forEach((el) => { el.textContent = DIR[lang]; });
     const t = document.getElementById("page-title");
     if (t) { t.setAttribute("data-i18n", "t_" + page); t.textContent = I18N["t_" + page][lang]; }
     document.querySelectorAll(".lang-switch button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));

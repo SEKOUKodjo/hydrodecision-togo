@@ -47,7 +47,6 @@ body { margin: 0; }
 .topbar .armoiries { height: 42px; width: auto; border-radius: 50%; background: #fff; padding: 2px; }
 .ministere { flex: 1; min-width: 0; }
 .min-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.min-sub { font-size: 12px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-actions { display: flex; align-items: center; gap: 12px; }
 .lang-switch { display: flex; background: rgba(255, 255, 255, .15); border-radius: 20px; padding: 3px; }
 .lang-switch button { border: 0; background: transparent; color: #fff; font-weight: 600; font-size: 12px; padding: 4px 11px; border-radius: 16px; cursor: pointer; }
@@ -174,7 +173,6 @@ body { margin: 0; }
   .main { margin-left: 0; }
   .burger { display: inline-flex; }
   .grid-3, .grid-2, .grid-3eq, .grid-reco { grid-template-columns: minmax(0, 1fr); }
-  .min-sub { display: none; }
   .content { padding: 14px; }
   .sticky { position: static; }
 }

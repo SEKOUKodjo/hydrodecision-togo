@@ -254,8 +254,7 @@ topbar = ui.tags.header(
     ui.tags.button({"class": "burger", "id": "burger", "aria-label": "menu"}, icon_svg("bars")),
     ui.img(src="logo_droit.png", class_="armoiries", alt="Armoiries"),
     ui.div({"class": "ministere"},
-           ui.div({"class": "min-name"}, ui.span(K.MINISTERE["fr"], {"data-min": "1"}), f" ({K.MINISTERE_SIGLE})" if K.MINISTERE_SIGLE else ""),
-           ui.div({"class": "min-sub"}, ui.span(K.DIRECTION["fr"], {"data-dir": "1"}))),
+           ui.div({"class": "min-name"}, ui.span(K.MINISTERE["fr"], {"data-min": "1"}), f" ({K.MINISTERE_SIGLE})" if K.MINISTERE_SIGLE else "")),
     ui.div({"class": "top-actions"},
            ui.div({"class": "lang-switch"}, ui.tags.button("FR", {"data-lang": "fr", "class": "on"}),
                   ui.tags.button("EN", {"data-lang": "en"})),
@@ -281,8 +280,7 @@ head = ui.head_content(
     ui.tags.script(src="hc/offline-exporting.js"),
     ui.tags.script(src="hc/accessibility.js"),
     ui.tags.script(f"window.I18N = {json.dumps(js_dict(), ensure_ascii=False)};"
-                   f"window.MIN = {json.dumps(K.MINISTERE, ensure_ascii=False)};"
-                   f"window.DIR = {json.dumps(K.DIRECTION, ensure_ascii=False)};"),
+                   f"window.MIN = {json.dumps(K.MINISTERE, ensure_ascii=False)};"),
     ui.include_js(WWW / "app.js"),
     ui.tags.title(K.APP_NAME),
 )
