@@ -37,6 +37,18 @@ PARITE_EUR = 655.957
 GRAND_LOME = {"GOLFE", "AGOE NYIVE"}
 
 # ---------------------------------------------------------------------------
+# Acces a l'eau par batiment (donnee externe : Google Open Buildings v3)
+#   Source : Google Research, Open Buildings v3 (2023), https://sites.research.google/open-buildings/
+#   Licence : CC BY 4.0 et ODbL v1.0. Batiments detectes sur images satellite (centre, surface, confiance).
+# ---------------------------------------------------------------------------
+OB_CONFIANCE = 0.70      # confiance minimale (environ 85 % de detections justes au Togo)
+OB_SURFACE_MIN = 20      # m2 : ecarte cuisines, latrines et greniers
+RAYON_URBAIN = 500       # m : distance maximale a un point d'eau fonctionnel en ville
+RAYON_RURAL = 1000       # m : idem en zone rurale
+URB_DENSITE = 300        # batiments par km2 pour qu'une cellule de 1 km2 soit dense
+URB_TAILLE = 3000        # batiments minimum d'une agglomeration de cellules denses contigues
+
+# ---------------------------------------------------------------------------
 # Couts unitaires (FCFA) - "mesure" = issu des contrats reels du projet COSO
 # ---------------------------------------------------------------------------
 COUTS = {

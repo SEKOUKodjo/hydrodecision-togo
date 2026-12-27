@@ -72,6 +72,15 @@ def dates_estimation() -> list[tuple[int, int]]:
     return out[::-1]
 
 CANTONS["n_pea_fonct"] = CANTONS["n_pea"] - CANTONS["n_pea_nonfonct"]
+# Acces par batiment (Google Open Buildings v3, prep_batiments.py)
+DIST_CLASSES = ["n_d250", "n_d500", "n_d1000", "n_d2000", "n_dplus"]
+BAT_COLS = ["n_bat", "n_bat_urb", "n_bat_couv", "dist_sum"] + DIST_CLASSES
+BAT_META = json.load(open(DIR / "batiments_meta.json", encoding="utf-8"))
+_bat = pd.read_parquet(DIR / "batiments_canton.parquet")
+CANTONS = CANTONS.merge(_bat, on="cid", how="left")
+CANTONS[BAT_COLS] = CANTONS[BAT_COLS].fillna(0.0)
+CANTONS["bat_estime"] = CANTONS["bat_estime"].fillna(False).astype(bool)
+BATI_GRILLE = pd.read_parquet(DIR / "batiments_grille.parquet")
 # commune de chaque ouvrage (via son canton) et libelles des communes
 _c2com = CANTONS.set_index(["pref_key", "canton_key"])["commune_key"].to_dict()
 POINTS["commune_key"] = [_c2com.get((p, c)) for p, c in zip(POINTS["pref_key"], POINTS["canton_key"])]
@@ -134,7 +143,7 @@ def filt_points(region=None, pref=None, commune=None) -> pd.DataFrame:
 # Indicateurs
 # ---------------------------------------------------------------------------
 SUM_COLS = ["pop_2022", "pop_ref", "n_ouvrages", "n_eau", "capacite", "capacite_fonct", "n_exposes",
-            "n_pea", "n_pea_nonfonct", "n_PMH", "n_BF", "n_PEA", "n_CHATEAU", "n_COSO"]
+            "n_pea", "n_pea_nonfonct", "n_PMH", "n_BF", "n_PEA", "n_CHATEAU", "n_COSO"] + BAT_COLS
 
 
 def indicators(df: pd.DataFrame) -> pd.DataFrame:
@@ -145,6 +154,13 @@ def indicators(df: pd.DataFrame) -> pd.DataFrame:
     d["pop_non_desservie"] = (d["pop_ref"] - cap).clip(lower=0)
     d["deficit_epe"] = np.ceil(d["pop_non_desservie"] / K.EPE_HAB)
     d["part_exposes"] = np.where(d["n_eau"] > 0, d["n_exposes"] / d["n_eau"] * 100, 0)
+    # acces par batiment : couvert = a 500 m (ville) ou 1 km (rural) d'un point d'eau fonctionnel
+    nb = d["n_bat"]
+    d["taux_couv"] = np.where(nb > 0, d["n_bat_couv"] / nb.where(nb > 0) * 100, np.nan)
+    d["bat_non_couv"] = (nb - d["n_bat_couv"]).clip(lower=0)
+    d["dist_moy"] = np.where(nb > 0, d["dist_sum"] / nb.where(nb > 0), np.nan)
+    n_fonct = d["n_eau"] - d.get("n_pea_nonfonct", 0)
+    d["bat_par_point"] = np.where(n_fonct > 0, nb / n_fonct.where(n_fonct > 0), np.nan)
     return d
 
 
@@ -197,6 +213,10 @@ def national(region=None, pref=None, fact=None, commune=None) -> dict:
         "deficit": float(indicators(d)["deficit_epe"].sum()),
         "non_desservie": float(indicators(d)["pop_non_desservie"].sum()),
         "hab_epe": s["pop_ref"] / (cap / K.EPE_HAB) if cap else np.nan,
+        "n_bat": s["n_bat"], "n_bat_couv": s["n_bat_couv"], "bat_non_couv": max(s["n_bat"] - s["n_bat_couv"], 0),
+        "taux_couv": s["n_bat_couv"] / s["n_bat"] * 100 if s["n_bat"] else np.nan,
+        "dist_moy": s["dist_sum"] / s["n_bat"] if s["n_bat"] else np.nan,
+        "bat_par_point": s["n_bat"] / (s["n_eau"] - s["n_pea_nonfonct"]) if s["n_eau"] - s["n_pea_nonfonct"] > 0 else np.nan,
     }
 
 
@@ -212,8 +232,9 @@ def priority(weights: dict, excl_lome: bool = True, region=None, pref=None, fact
     if excl_lome:
         d = d[~d["grand_lome"]]
     comp = pd.DataFrame(index=d.index)
-    comp["deficit"] = 1 - d["taux_desserte"].fillna(0) / 100
-    comp["pop"] = pct_rank(d["pop_non_desservie"])
+    # acces par batiment : deficit de couverture et nombre de batiments non couverts
+    comp["deficit"] = 1 - d["taux_couv"].fillna(100) / 100
+    comp["pop"] = pct_rank(d["bat_non_couv"])
     expo_pts = d["part_exposes"] / 100
     expo_zone = d["part_cellules_risque"].fillna(0)
     comp["risque"] = np.maximum(pct_rank(expo_pts.where(expo_pts > 0)).where(expo_pts > 0, 0),

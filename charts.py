@@ -131,12 +131,13 @@ def color_desserte(v, theme):
 
 
 def bar_desserte(agg, theme, lang, height=300):
-    d = agg.dropna(subset=["taux_desserte"]).sort_values("taux_desserte")
+    """Couverture des batiments par territoire (part a 500 m en ville, 1 km en zone rurale)."""
+    d = agg.dropna(subset=["taux_couv"]).sort_values("taux_couv")
     if d.empty:
         return empty(theme, lang)
-    o = hbar(d["nom"], d["taux_desserte"], [color_desserte(v, theme) for v in d["taux_desserte"]], theme, lang,
-             height, suffix=" %", dec=0, plotline=(100, ""), name=tr("i_desserte", lang), notes=N.territoires(d, lang))
-    o["yAxis"]["max"] = 100            # taux plafonne a 100 % : l'axe s'arrete a 100
+    o = hbar(d["nom"], d["taux_couv"], [color_desserte(v, theme) for v in d["taux_couv"]], theme, lang,
+             height, suffix=" %", dec=0, plotline=(100, ""), name=tr("i_couv", lang), notes=N.territoires(d, lang))
+    o["yAxis"]["max"] = 100            # part plafonnee a 100 % : l'axe s'arrete a 100
     o["yAxis"]["endOnTick"] = False
     o["yAxis"]["tickInterval"] = 25
     o["series"][0]["dataLabels"].update({"crop": False, "overflow": "allow"})
@@ -154,12 +155,12 @@ def donut_compo(points, theme, lang, height=300):
 
 
 def donut_acces(n: dict, theme, lang, height=280):
-    serv = max(n["pop_ref"] - n["non_desservie"], 0)
-    labels = ["Desservie", "Non desservie"] if lang == "fr" else ["Served", "Unserved"]
-    part = serv / n["pop_ref"] * 100 if n["pop_ref"] else 0  # coherent avec l'anneau (deficits sans compensation)
+    nb, nc = n["n_bat"], n["bat_non_couv"]
+    cv = max(nb - nc, 0)
+    part = cv / nb * 100 if nb else 0
     taux = f"{part:.0f} %" if lang == "fr" else f"{part:.0f}%"
-    return donut(labels, [serv, n["non_desservie"]], [K.CAT[theme][0], K.STATUS["serious"]], theme, lang, height,
-                 center_text=f"<b>{taux}</b>", unit=tr("unite_hab", lang), notes=N.acces(n, lang))
+    return donut([tr("couverts", lang), tr("non_couverts", lang)], [cv, nc], [K.CAT[theme][0], K.STATUS["serious"]], theme, lang,
+                 height, center_text=f"<b>{taux}</b>", unit=tr("c_bat", lang).lower(), notes=N.acces(n, lang))
 
 
 # ---------------------------------------------------------------------------
@@ -243,10 +244,10 @@ def bar_coso_cost(coso, theme, lang, height=300):
 # PRESSION
 # ---------------------------------------------------------------------------
 INDIC = {
-    "taux_desserte": ("i_desserte", "div", ":.1f"),
-    "hab_par_epe": ("i_hab_epe", "seq", ":,.0f"),
-    "deficit_epe": ("i_deficit", "seq", ":,.0f"),
-    "pop_non_desservie": ("i_nondesservie", "seq", ":,.0f"),
+    "taux_couv": ("i_couv", "div", ":.1f"),
+    "dist_moy": ("i_dist", "seq", ":,.0f"),
+    "bat_par_point": ("i_bat_point", "seq", ":,.0f"),
+    "bat_non_couv": ("i_bat_nc", "seq", ":,.0f"),
 }
 
 
@@ -254,21 +255,25 @@ def bar_ranking(agg, value, theme, lang, n=12, height=440):
     d = agg.dropna(subset=[value])
     if d.empty:
         return empty(theme, lang)
-    asc = value == "taux_desserte"
+    asc = value == "taux_couv"
     d = d.sort_values(value, ascending=asc).head(n)
     col = K.STATUS["critical"] if asc else K.STATUS["serious"]
-    return hbar(d["nom"], d[value], [col] * len(d), theme, lang, height, suffix=" %" if asc else "",
+    return hbar(d["nom"], d[value], [col] * len(d), theme, lang, height,
+                suffix=" %" if asc else " m" if value == "dist_moy" else "",
                 dec=1 if asc else 0, name=tr(INDIC[value][0], lang),
-                plotline=(K.EPE_HAB, f"{tr('norme', lang)} {K.EPE_HAB}") if value == "hab_par_epe" else None,
                 notes=[(str(r["nom"]), N.territoire(r, lang)) for _, r in d.iterrows()])
 
 
-def donut_norme(agg, theme, lang, height=300):
-    a = agg[agg["pop_ref"] > 0]
-    sous = int((a["hab_par_epe"].fillna(np.inf) > K.EPE_HAB).sum())
-    return donut([tr("sous_norme", lang), tr("sur_norme", lang)], [sous, len(a) - sous],
-                 [K.STATUS["serious"], K.CAT[theme][0]], theme, lang, height,
-                 center_text=f"<b>{len(a)}</b>", unit=("unités" if lang == "fr" else "units"), notes=N.norme(a, lang))
+def donut_distance(agg, theme, lang, height=300):
+    """Batiments par classe de distance au point d'eau fonctionnel le plus proche."""
+    cles = ["d250", "d500", "d1000", "d2000", "dplus"]
+    vals = [float(agg[f"n_{k}"].sum()) for k in cles]
+    if not sum(vals):
+        return empty(theme, lang)
+    cols = [K.CAT[theme][0], K.STATUS["good"], K.STATUS["warning"], K.STATUS["serious"], K.STATUS["critical"]]
+    labs = [tr(k, lang) for k in cles]
+    return donut(labs, vals, cols, theme, lang, height, center_text=f"<b>{fmt(sum(vals))}</b><br><span style='font-size:11px'>"
+                 + tr("c_bat", lang).lower() + "</span>", unit=tr("c_bat", lang).lower(), notes=N.distance(vals, labs, lang))
 
 
 # ---------------------------------------------------------------------------

@@ -10,3 +10,6 @@ Thumbs.db
 # Supports de presentation (hors depot)
 HydroDecision_Togo_Presentation.pptx
 HydroDecision_Togo_Questions_Reponses.docx
+
+# Cache des batiments Google Open Buildings (telecharge par prep_batiments.py)
+data/raw/open_buildings_togo.parquet

@@ -112,9 +112,9 @@ def choropleth(agg: pd.DataFrame, level: str, value: str, label: str, theme, lan
         text=textes,
         geojson=D.GEO[geo_level], locations=d["geo_id"], z=d[value], featureidkey="id",
         colorscale=cs, zmin=zmin, zmax=zmax, marker=dict(opacity=0.82, line=dict(width=0.6, color=line_col)),
-        customdata=np.c_[d["nom"], d["pop_ref"]],
+        customdata=np.c_[d["nom"], d["n_bat"]],
         hovertemplate="<b>%{customdata[0]}</b><br>" + label + " : %{z" + hover_fmt + "}<br>"
-        + tr("c_pop", lang) + " : %{customdata[1]:,.0f}<extra></extra>",
+        + tr("c_bat", lang) + " : %{customdata[1]:,.0f}<extra></extra>",
         colorbar=dict(title=dict(text=label, side="right", font=dict(size=11)), thickness=10, len=0.55, x=0.99,
                       tickfont=dict(size=10, color=K.INK[theme]["muted"]), outlinewidth=0),
         name=label, showlegend=False))

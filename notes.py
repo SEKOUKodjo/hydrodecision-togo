@@ -30,10 +30,10 @@ def fr(lang):
 _SING = [("points d'eau exposés", "point d'eau exposé"), ("points d'eau sur", "point d'eau sur"), ("points d'eau", "point d'eau"), ("nouveaux points d'eau", "nouveau point d'eau"),
          ("forages", "forage"), ("cantons", "canton"), ("ouvrages réparés", "ouvrage réparé"), ("ouvrages protégés", "ouvrage protégé"),
          ("ouvrages", "ouvrage"), ("contrats réels", "contrat réel"), ("réparations", "réparation"), ("habitants", "habitant"),
-         ("bénéficiaires", "bénéficiaire"), ("unités", "unité"), ("flood-exposed water points", "flood-exposed water point"), ("water points exposed", "water point exposed"),
+         ("bénéficiaires", "bénéficiaire"), ("bâtiments", "bâtiment"), ("unités", "unité"), ("flood-exposed water points", "flood-exposed water point"), ("water points exposed", "water point exposed"),
          ("water points", "water point"), ("new water points", "new water point"), ("boreholes", "borehole"),
          ("facilities", "facility"), ("actual contracts", "actual contract"), ("repairs", "repair"), ("units", "unit"),
-         ("beneficiaries", "beneficiary")]
+         ("beneficiaries", "beneficiary"), ("buildings", "building")]
 
 
 def accord(texte: str) -> str:
@@ -47,28 +47,38 @@ def accord(texte: str) -> str:
 # Territoires (barres de desserte, classement, cartes)
 # ---------------------------------------------------------------------------
 def territoire(r, lang, rang=None, total=None) -> str:
-    """Commentaire standard d'un territoire (ligne d'agregat)."""
-    t, hab, dfc, pop = r["taux_desserte"], r.get("hab_par_epe"), r.get("deficit_epe", 0), r["pop_ref"]
+    """Commentaire standard d'un territoire (acces par batiment)."""
+    t, nb, nc = r.get("taux_couv"), r.get("n_bat", 0), r.get("bat_non_couv", 0)
+    dm, bp = r.get("dist_moy"), r.get("bat_par_point")
     pos = ((f" ({rang}{'ᵉʳ' if rang == 1 else 'ᵉ'} sur {total})" if fr(lang) else f" ({rang} of {total})")
            if rang else "")
+    if t is None or pd.isna(t):
+        return "Aucun bâtiment recensé." if fr(lang) else "No mapped building."
+    est = bool(r.get("bat_estime", False) or False)
     if fr(lang):
-        s = f"Desserte théorique de {pc(t, lang)}{pos}, pour {n0(pop)} habitants. "
-        if dfc and dfc > 0:
-            s += f"{n0(hab)} habitants par EPE (norme : 250) : il manque {n0(dfc)} EPE."
-        else:
-            s += "La capacité des points d'eau couvre la norme."
+        s = f"{pc(t, lang)} des {n0(nb)} bâtiments sont couverts{pos}. "
+        s += (f"{n0(nc)} bâtiments n'ont pas de point d'eau fonctionnel à distance. " if nc >= 1
+              else "Tous les bâtiments ont un point d'eau à distance. ")
+        if dm is not None and pd.notna(dm):
+            s += f"Distance moyenne : {n0(dm)} m"
+            s += f" ; {n0(bp)} bâtiments par point d'eau." if bp is not None and pd.notna(bp) else "."
+        if est:
+            s += " Valeurs estimées (quartier sans contour)."
     else:
-        s = f"Theoretical coverage of {pc(t, lang)}{pos}, for {n0(pop)} people. "
-        if dfc and dfc > 0:
-            s += f"{n0(hab)} people per WPE (standard: 250): {n0(dfc)} WPE are missing."
-        else:
-            s += "Water point capacity meets the standard."
+        s = f"{pc(t, lang)} of the {n0(nb)} buildings are covered{pos}. "
+        s += (f"{n0(nc)} buildings have no functional water point within reach. " if nc >= 1
+              else "All buildings have a water point within reach. ")
+        if dm is not None and pd.notna(dm):
+            s += f"Mean distance: {n0(dm)} m"
+            s += f"; {n0(bp)} buildings per water point." if bp is not None and pd.notna(bp) else "."
+        if est:
+            s += " Estimated values (area without boundary)."
     return s
 
 
 def territoires(d: pd.DataFrame, lang, par_desserte=True):
     """Liste (titre, texte) alignee sur d ; rang selon la desserte (1 = la plus faible)."""
-    rang = d["taux_desserte"].rank(method="min").astype("Int64") if par_desserte else None
+    rang = d["taux_couv"].rank(method="min").astype("Int64") if par_desserte else None
     out = []
     for i, (_, r) in enumerate(d.iterrows()):
         out.append((str(r["nom"]), territoire(r, lang, int(rang.iloc[i]) if rang is not None and pd.notna(rang.iloc[i]) else None,
@@ -78,11 +88,11 @@ def territoires(d: pd.DataFrame, lang, par_desserte=True):
 
 def priorite(r, lang) -> str:
     if fr(lang):
-        return (f"Score {f'{r["score"]:.1f}'.replace('.', ',')} (priorité {r['classe'].lower()}, rang {int(r['rang'])}) : desserte de "
-                f"{pc(r['taux_desserte'], lang)}, {n0(r['pop_non_desservie'])} habitants sans accès théorique, "
+        return (f"Score {f'{r["score"]:.1f}'.replace('.', ',')} (priorité {r['classe'].lower()}, rang {int(r['rang'])}) : "
+                f"{pc(r['taux_couv'], lang)} des bâtiments couverts, {n0(r['bat_non_couv'])} bâtiments sans point d'eau à distance, "
                 f"{n0(r['n_exposes'])} points d'eau exposés à la pollution par les crues.")
-    return (f"Score {r['score']:.1f} ({mod(r['classe'], lang).lower()} priority, rank {int(r['rang'])}): coverage "
-            f"{pc(r['taux_desserte'], lang)}, {n0(r['pop_non_desservie'])} people without theoretical access, "
+    return (f"Score {r['score']:.1f} ({mod(r['classe'], lang).lower()} priority, rank {int(r['rang'])}): "
+            f"{pc(r['taux_couv'], lang)} of buildings covered, {n0(r['bat_non_couv'])} buildings without a water point within reach, "
             f"{n0(r['n_exposes'])} water points exposed to flood pollution.")
 
 
@@ -99,15 +109,17 @@ def risque_canton(r, lang) -> str:
 # Accueil
 # ---------------------------------------------------------------------------
 def acces(n: dict, lang):
-    pop, nd = n["pop_ref"], n["non_desservie"]
-    serv = max(pop - nd, 0)
+    nb, nc = n["n_bat"], n["bat_non_couv"]
+    cv = max(nb - nc, 0)
     if fr(lang):
-        return [("Population desservie", f"{n0(serv)} habitants ({pc(serv / pop * 100, lang)}) ont un point d'eau selon la norme."),
-                ("Population non desservie", f"{n0(nd)} habitants ({pc(nd / pop * 100, lang)}) n'ont pas d'accès théorique : "
-                                             f"il manque {n0(n['deficit'])} EPE.")]
-    return [("Served population", f"{n0(serv)} people ({pc(serv / pop * 100, lang)}) have a water point under the standard."),
-            ("Unserved population", f"{n0(nd)} people ({pc(nd / pop * 100, lang)}) lack theoretical access: "
-                                    f"{n0(n['deficit'])} WPE are missing.")]
+        return [("Bâtiments couverts", f"{n0(cv)} bâtiments ({pc(cv / nb * 100, lang)}) ont un point d'eau fonctionnel "
+                                       "à moins de 500 m en ville ou de 1 km en zone rurale."),
+                ("Bâtiments non couverts", f"{n0(nc)} bâtiments ({pc(nc / nb * 100, lang)}) sont plus loin : "
+                                           "c'est là qu'il faut de nouveaux points d'eau.")]
+    return [("Covered buildings", f"{n0(cv)} buildings ({pc(cv / nb * 100, lang)}) have a functional water point "
+                                  "within 500 m (urban) or 1 km (rural)."),
+            ("Uncovered buildings", f"{n0(nc)} buildings ({pc(nc / nb * 100, lang)}) are further away: "
+                                    "this is where new water points are needed.")]
 
 
 def composition(eau: pd.DataFrame, codes, lang):
@@ -228,17 +240,18 @@ def coso_cout(coso: pd.DataFrame, usages, lang):
 # ---------------------------------------------------------------------------
 # Pression
 # ---------------------------------------------------------------------------
-def norme(a: pd.DataFrame, lang):
-    sous = a[a["hab_par_epe"].fillna(np.inf) > 250].sort_values("hab_par_epe", ascending=False)
-    pires = ", ".join(sous["nom"].astype(str).head(3))
-    ok = len(a) - len(sous)
-    if fr(lang):
-        return [("Sous la norme", f"{n0(len(sous))} unités sur {n0(len(a))} dépassent 250 habitants par EPE"
-                                  + (f" ; les plus chargées : {pires}." if pires else ".")),
-                ("Conformes à la norme", f"{n0(ok)} unités ont au moins un EPE pour 250 habitants.")]
-    return [("Below standard", f"{n0(len(sous))} of {n0(len(a))} units exceed 250 people per WPE"
-                               + (f"; most loaded: {pires}." if pires else ".")),
-            ("Meet standard", f"{n0(ok)} units have at least one WPE per 250 people.")]
+def distance(vals, labels, lang):
+    tot = sum(vals) or 1
+    out = []
+    for i, (v, lab) in enumerate(zip(vals, labels)):
+        cumul = sum(vals[:i + 1]) / tot * 100
+        if fr(lang):
+            out.append((lab, f"{n0(v)} bâtiments ({pc(v / tot * 100, lang)}) ; au total, {pc(cumul, lang)} des bâtiments "
+                             f"sont à cette distance ou moins du point d'eau fonctionnel le plus proche."))
+        else:
+            out.append((lab, f"{n0(v)} buildings ({pc(v / tot * 100, lang)}); in all, {pc(cumul, lang)} of buildings "
+                             f"are this close or closer to the nearest functional water point."))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -285,10 +298,10 @@ def prio_classes(prio: pd.DataFrame, classes, lang):
         s = prio[prio["classe"] == c]
         tete = ", ".join(s["canton"].head(3))
         if fr(lang):
-            txt = (f"{n0(len(s))} cantons ({pc(len(s) / tot * 100, lang)}), {n0(s['pop_ref'].sum())} habitants"
+            txt = (f"{n0(len(s))} cantons ({pc(len(s) / tot * 100, lang)}), {n0(s['bat_non_couv'].sum())} bâtiments non couverts"
                    + (f" ; en tête : {tete}." if c in ("Critique", "Élevée") and tete else "."))
         else:
-            txt = (f"{n0(len(s))} cantons ({pc(len(s) / tot * 100, lang)}), {n0(s['pop_ref'].sum())} people"
+            txt = (f"{n0(len(s))} cantons ({pc(len(s) / tot * 100, lang)}), {n0(s['bat_non_couv'].sum())} uncovered buildings"
                    + (f"; top: {tete}." if c in ("Critique", "Élevée") and tete else "."))
         out.append((mod(c, lang), txt))
     return out

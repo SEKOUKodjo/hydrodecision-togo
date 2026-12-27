@@ -1,0 +1,21 @@
+{
+ "source": "Google Open Buildings v3 (Google Research, 2023), version points",
+ "url": "https://sites.research.google/open-buildings/",
+ "licence": "CC BY 4.0 et ODbL v1.0",
+ "batiments_togo": 4040514,
+ "batiments_retenus": 2723408,
+ "confiance_min": 0.7,
+ "surface_min_m2": 20,
+ "rayon_urbain_m": 500,
+ "rayon_rural_m": 1000,
+ "urb_densite": 300,
+ "urb_taille": 3000,
+ "agglomerations": 53,
+ "part_urbaine": 0.5124608578663205,
+ "taux_couverture": 0.7309396902704258,
+ "distance_moyenne_m": 550.758056640625,
+ "distance_mediane_m": 294.44384765625,
+ "hors_canton": 477940,
+ "cantons_estimes": 230,
+ "points_eau_fonctionnels": 20710
+}

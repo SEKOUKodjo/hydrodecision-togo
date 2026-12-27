@@ -22,7 +22,11 @@ Pour régénérer les données traitées à partir des fichiers bruts (`data/raw
 
 ```bash
 python data_prep.py
+python prep_batiments.py
 ```
+
+`prep_batiments.py` télécharge au premier lancement les bâtiments **Google Open Buildings v3** qui couvrent le Togo
+(environ 1,5 Go lus en flux, cache local `data/raw/open_buildings_togo.parquet`, non versionné).
 
 Les fonds de carte (Clair, Sombre, Satellite, OSM) se chargent depuis internet et **ne demandent aucune clé API**
 (CARTO GL, Esri World Imagery, OpenStreetMap). L'option **Sans fond** fonctionne hors ligne. Pour changer le fond
@@ -32,9 +36,9 @@ proposé par défaut : variable d'environnement `HYDRO_FOND=clair|sombre|sat|osm
 
 | Onglet | Objectif du document « Le problème » | Contenu |
 |---|---|---|
-| **Accueil** | Synthèse | Indicateurs nationaux, desserte par région, composition du parc, carte, principaux constats |
+| **Accueil** | Synthèse | Bâtiments recensés, points d'eau, **part des bâtiments couverts**, bâtiments non couverts, cantons critiques ; couverture par territoire, composition du parc, carte |
 | **État du parc & fonctionnalité** | Obj. 1 et 2 | Carte des points d'eau, types par région, **PEA à remettre en état** (alerte, état par territoire, équipement manquant), maîtrise d'ouvrage, **projet COSO** (usages, coûts réels) |
-| **Pression démographique** | Obj. 3 | Habitants par EPE, taux de desserte, déficit ; région, préfecture, commune ou canton |
+| **Couverture des bâtiments** | Obj. 3 | Part des bâtiments couverts, bâtiments non couverts, distance moyenne au point d'eau, bâtiments par point d'eau ; région, préfecture, commune ou canton |
 | **Inondation et pollution** | Obj. 4 | Grille de risque d'inondation (FRI, 1 km) croisée avec les ouvrages : l'inondation est traitée comme un **facteur de pollution des points d'eau** ; points d'eau exposés à la pollution par région |
 | **Priorités territoriales** | Régions et cantons prioritaires | Score de priorité pondérable (5 critères), carte et classement des cantons |
 | **Recommandations & simulation** | Obj. 5 | Encadré de recommandation (flash à chaque nouveau calcul, vert si le besoin est déjà couvert) ; montants en milliards, millions ou FCFA selon l'ordre de grandeur ; investissement détaillé au niveau inférieur (région > préfecture > commune > canton) ; simulation d'investissement : maintenance puis forages neufs, budget, cantons prioritaires, coûts unitaires et sources |
@@ -80,6 +84,21 @@ Les cartes restent en Plotly (MapLibre) et ne peuvent pas être déplacées au-d
 
 Taux de panne des PMH (hypothèse réglable) : **25 %** par défaut, d'après la revue Foster et al. (2019) pour
 l'Afrique subsaharienne ; l'estimation plus ancienne de RWSN (2010) est de 36 %.
+
+## Accès à l'eau par bâtiment (`prep_batiments.py`)
+
+- **Donnée externe :** Google Open Buildings v3 (Google Research, 2023), version « points » : centre, surface et
+  confiance de chaque bâtiment détecté sur image satellite. Licence CC BY 4.0 et ODbL v1.0,
+  <https://sites.research.google/open-buildings/>.
+- **Bâtiments retenus :** confiance ≥ 0,70 (environ 85 % de détections justes) et surface ≥ 20 m².
+- **Ville ou zone rurale :** cellules de 1 km² d'au moins 300 bâtiments, contiguës, formant une agglomération d'au moins
+  3 000 bâtiments (adaptation du « degré d'urbanisation » des Nations unies).
+- **Bâtiment couvert :** point d'eau potable fonctionnel à 500 m au plus en ville, 1 km au plus en zone rurale.
+- **Indicateurs :** part des bâtiments couverts, bâtiments non couverts, distance moyenne au point d'eau fonctionnel le
+  plus proche, bâtiments par point d'eau fonctionnel. Les comptes s'additionnent du canton à la région.
+- **Quartiers sans contour** (Grand Lomé surtout) : les bâtiments de la préfecture situés hors des cantons cartographiés
+  leur sont répartis au prorata de la population (valeurs estimées).
+- **Score de priorité :** les critères « déficit » et « non couverts » reposent sur les bâtiments.
 
 ## Traitement des données (`data_prep.py`)
 
@@ -128,6 +147,7 @@ hydrodecision_togo/
 ├── i18n.py           # traductions
 ├── config.py         # ministère, normes, coûts unitaires, palette
 ├── data_prep.py      # pipeline de traitement (données brutes -> parquet)
+├── prep_batiments.py # accès par bâtiment (Google Open Buildings v3)
 ├── data/raw/         # données sources (inventaires, RGPH, COSO, grille FRI, limites)
 ├── data/processed/   # données prêtes pour l'application
 └── www/              # styles.css, app.js, plotly.min.js, hc/ (Highcharts), logos
@@ -160,7 +180,7 @@ rsconnect add --account <compte> --name <compte> --token <TOKEN> --secret <SECRE
 **3. Déployer** depuis le dossier du projet (remplacez `<compte>` par votre nom de compte) :
 
 ```bash
-rsconnect deploy shiny . --name <compte> --title hydrodecision-togo --exclude "data/raw/**" --exclude "data_prep.py" --exclude "requirements-prep.txt" --exclude "README.md"
+rsconnect deploy shiny . --name <compte> --title hydrodecision-togo --exclude "data/raw/**" --exclude "data_prep.py" --exclude "prep_batiments.py" --exclude "requirements-prep.txt" --exclude "README.md"
 ```
 
 L'application est alors en ligne à l'adresse `https://<compte>.shinyapps.io/hydrodecision-togo/`.
@@ -169,4 +189,4 @@ Pour une mise à jour, relancez la même commande : la même adresse est conserv
 **En cas de problème :** les journaux se trouvent sur shinyapps.io, dans *Applications > hydrodecision-togo > Logs*.
 
 Sources : geodata.gouv.tg, opendata.gouv.tg, RGPH-5 (INSEED 2022), Projet COSO (Banque mondiale),
-grille FRI 1 km, OCHA/HDX (limites administratives).
+grille FRI 1 km, OCHA/HDX (limites administratives), Google Open Buildings v3 (bâtiments, CC BY 4.0 / ODbL).

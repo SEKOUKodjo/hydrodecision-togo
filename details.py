@@ -42,9 +42,9 @@ def stats(fact=None):
         "coso_n": len(D.COSO), "coso_ok": int(D.COSO["avancement"].isin(["Réception définitive", "Réception provisoire", "Achevé", "Réception technique"]).sum()),
         "coso_noplan": float((~D.COSO["plan_maintenance"]).mean() * 100),
         "exp": int(eau["expose"].sum()), "exp_pct": float(eau["expose"].mean() * 100),
-        "worst_reg": reg.sort_values("taux_desserte").iloc[0],
-        "best_reg": reg.sort_values("taux_desserte").iloc[-1],
-        "worst_pref": pref[~pref["pref_key"].isin(K.GRAND_LOME)].sort_values("taux_desserte").head(3),
+        "worst_reg": reg.sort_values("taux_couv").iloc[0],
+        "best_reg": reg.sort_values("taux_couv").iloc[-1],
+        "worst_pref": pref[~pref["pref_key"].isin(K.GRAND_LOME)].sort_values("taux_couv").head(3),
         "prio": prio, "crit": prio[prio["classe"] == "Critique"],
         "exp_reg": eau[eau["expose"]].groupby("region").size().sort_values(ascending=False),
     }
@@ -59,55 +59,75 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
     log = D.META["log"]
 
     if page == "accueil":
+        bm = D.BAT_META
         if fr:
             return (section("Contexte et objectifs", "<p>Ce tableau de bord dresse un diagnostic de l'accès à l'eau potable au Togo "
-                    "à partir des données ouvertes sur les infrastructures hydrauliques, la démographie (RGPH-5, 2022), le risque "
-                    "d'inondation et le projet COSO. Il vise à <b>prioriser les futurs aménagements</b> et l'<b>entretien du parc</b>.</p>")
+                    "à partir des données ouvertes sur les infrastructures hydrauliques, le risque d'inondation et le projet COSO, "
+                    "complétées par les <b>bâtiments détectés sur images satellite</b>. Il vise à <b>prioriser les futurs aménagements</b> "
+                    "et l'<b>entretien du parc</b>.</p>")
                     + section("Portée", f"<p>{f0(s['n_pts'])} ouvrages consolidés et dédoublonnés, dont <b>{f0(s['n_eau'])} points d'eau potable</b> "
-                              f"(pompes manuelles, bornes-fontaines, postes d'eau autonomes, châteaux d'eau, forages COSO), sur 5 régions, "
-                              f"39 préfectures et près de 600 cantons et quartiers.</p>")
-                    + section("Norme de référence", ul([
-                        "<b>Norme nationale :</b> 1 équivalent point d'eau (EPE) pour <b>250 habitants</b>, 20 L/jour/habitant en milieu rural.",
-                        "<b>Capacité par type :</b> pompe manuelle = 250 hab. ; borne-fontaine, PEA, forage solaire, château d'eau = 500 hab. (2 EPE).",
-                        "<b>Repères internationaux :</b> OMS/UNICEF (ODD 6.1) : point d'eau amélioré à 30 min maximum aller-retour ; "
-                        "Sphere : 250 pers./robinet, 500 pers./pompe manuelle, distance de 500 m maximum.",
-                        f"<b>Population :</b> estimation pour {dl}, à partir du RGPH-5 (novembre 2022) et d'une croissance de "
-                        f"{K.TAUX_CROISSANCE*100:.1f}".replace(".", ",") + " %/an (taux d'accroissement annuel moyen 2010-2022, INSEED, RGPH-5) appliquée au nombre "
-                        "de mois écoulés. L'estimation se met à jour chaque mois."]))
+                              f"(pompes manuelles, bornes-fontaines, postes d'eau autonomes, châteaux d'eau, forages COSO), et "
+                              f"<b>{f0(nat['n_bat'])} bâtiments</b>, sur 5 régions, 39 préfectures et près de 600 cantons et quartiers.</p>")
+                    + section("Mesure de l'accès : les bâtiments", ul([
+                        "<b>Principe :</b> on ne rapporte plus les ouvrages au nombre d'habitants mais aux <b>bâtiments</b>. Autour de chaque "
+                        "point d'eau fonctionnel, on trace une zone ; un bâtiment situé dans cette zone est <b>couvert</b>.",
+                        f"<b>Rayon :</b> {K.RAYON_URBAIN} m en ville, {f0(K.RAYON_RURAL)} m en zone rurale (distance à vol d'oiseau au point d'eau "
+                        "fonctionnel le plus proche).",
+                        f"<b>Ville ou zone rurale :</b> une cellule de 1 km² est dense si elle compte au moins {K.URB_DENSITE} bâtiments ; "
+                        f"les cellules denses contiguës forment une agglomération, urbaine si elle totalise au moins {f0(K.URB_TAILLE)} bâtiments "
+                        f"({bm['agglomerations']} agglomérations, {f1(bm['part_urbaine'] * 100)} % des bâtiments).",
+                        "<b>Taux de couverture</b> = bâtiments couverts ÷ bâtiments recensés.",
+                        "<b>Point d'eau fonctionnel :</b> point d'eau potable, hors PEA incomplets ou non équipés.",
+                        f"<b>Source externe :</b> {bm['source']} ({bm['url']}), licence {bm['licence']}. Bâtiments retenus : "
+                        f"confiance d'au moins 0,70 et surface d'au moins {K.OB_SURFACE_MIN} m² "
+                        f"({f0(bm['batiments_retenus'])} sur {f0(bm['batiments_togo'])}).",
+                        "<b>Pourquoi les bâtiments :</b> la population se déplace et n'est connue qu'au recensement ; les bâtiments montrent où "
+                        "l'on vit aujourd'hui et permettent de mesurer la distance réelle au point d'eau."]))
                     + section("Principaux constats", ul([
-                        f"<b>Desserte théorique nationale :</b> {f1(nat['taux'])} % ; environ <b>{f0(nat['non_desservie'])} habitants</b> sans accès théorique.",
-                        f"<b>Déficit :</b> {f0(nat['deficit'])} EPE manquants pour atteindre la norme.",
-                        f"<b>Disparités :</b> {s['worst_reg']['nom']} présente la desserte la plus faible ({f1(s['worst_reg']['taux_desserte'])} %), "
-                        f"{s['best_reg']['nom']} la plus élevée ({f1(s['best_reg']['taux_desserte'])} %).",
+                        f"<b>Couverture nationale :</b> {f1(nat['taux_couv'])} % des bâtiments ; <b>{f0(nat['bat_non_couv'])} bâtiments</b> "
+                        f"n'ont pas de point d'eau à distance. Distance moyenne : {f0(nat['dist_moy'])} m.",
+                        f"<b>Disparités :</b> {s['worst_reg']['nom']} présente la couverture la plus faible ({f1(s['worst_reg']['taux_couv'])} %), "
+                        f"{s['best_reg']['nom']} la plus élevée ({f1(s['best_reg']['taux_couv'])} %).",
                         f"<b>Fonctionnalité :</b> {f0(s['pea_ko'])} PEA sur {f0(s['pea_n'])} sont incomplets ou non équipés.",
-                        f"<b>Inondations :</b> {f0(s['exp'])} points d'eau ({f1(s['exp_pct'])} %) se trouvent en zone de risque élevé ou très élevé."]))
+                        f"<b>Pollution par les crues :</b> {f0(s['exp'])} points d'eau ({f1(s['exp_pct'])} %) se trouvent en zone de risque d'inondation élevé ou très élevé."]))
                     + section("Lecture des graphiques", "<p>Un clic sur une barre, une part d'anneau ou un territoire de la carte "
                               "affiche un court commentaire chiffré. Un clic sur la légende masque une modalité.</p>")
-                    + section("À retenir", "<p>Le taux de desserte est <b>théorique</b> : il rapporte la capacité normative des ouvrages à la population. "
-                              "Il ne tient compte ni des branchements privés (importants dans le Grand Lomé), ni de la distance réelle, ni de la qualité de l'eau.</p>"))
+                    + section("À retenir", "<p>Un bâtiment n'est pas toujours un logement (écoles, commerces, entrepôts sont aussi détectés). "
+                              "Les branchements privés de la TdE ne figurent pas dans les données : la couverture du Grand Lomé est sous-estimée. "
+                              "Dans les quartiers sans contour (Grand Lomé surtout), les bâtiments sont répartis au prorata de la population : "
+                              "ces valeurs sont estimées.</p>"))
         return (section("Context and objectives", "<p>This dashboard assesses drinking water access in Togo using open data on water "
-                "infrastructure, population (RGPH-5 census, 2022), flood risk and the COSO project. It aims to <b>prioritise future "
-                "investments</b> and <b>asset maintenance</b>.</p>")
+                "infrastructure, flood risk and the COSO project, complemented by <b>buildings detected on satellite imagery</b>. It aims to "
+                "<b>prioritise future investments</b> and <b>asset maintenance</b>.</p>")
                 + section("Scope", f"<p>{f0(s['n_pts'])} consolidated and de-duplicated facilities, including <b>{f0(s['n_eau'])} drinking water points</b> "
-                          "(handpumps, standpipes, stand-alone posts, water towers, COSO boreholes), in 5 regions, 39 prefectures and about 600 cantons and districts.</p>")
-                + section("Reference standard", ul([
-                    "<b>National standard:</b> 1 water point equivalent (WPE) per <b>250 people</b>, 20 L/day/person in rural areas.",
-                    "<b>Capacity by type:</b> handpump = 250 people; standpipe, stand-alone post, solar borehole, water tower = 500 people (2 WPE).",
-                    "<b>International benchmarks:</b> WHO/UNICEF (SDG 6.1): improved source within a 30-minute round trip; "
-                    "Sphere: 250 people/tap, 500 people/handpump, within 500 m.",
-                    f"<b>Population:</b> estimate for {dl}, based on the RGPH-5 census (November 2022) and {K.TAUX_CROISSANCE*100:.1f}%/yr "
-                    "growth (2010-2022 average annual rate, INSEED, RGPH-5) applied to the number of elapsed months. The estimate updates every month."]))
+                          f"(handpumps, standpipes, stand-alone posts, water towers, COSO boreholes), and <b>{f0(nat['n_bat'])} buildings</b>, "
+                          "in 5 regions, 39 prefectures and about 600 cantons and districts.</p>")
+                + section("Measuring access: buildings", ul([
+                    "<b>Principle:</b> facilities are no longer compared with population but with <b>buildings</b>. A zone is drawn around "
+                    "each functional water point; a building inside it is <b>covered</b>.",
+                    f"<b>Radius:</b> {K.RAYON_URBAIN} m in towns, {f0(K.RAYON_RURAL)} m in rural areas (straight-line distance to the nearest "
+                    "functional water point).",
+                    f"<b>Urban or rural:</b> a 1 km² cell is dense with at least {K.URB_DENSITE} buildings; contiguous dense cells form a "
+                    f"settlement, urban when it totals at least {f0(K.URB_TAILLE)} buildings ({bm['agglomerations']} settlements, "
+                    f"{bm['part_urbaine'] * 100:.1f}% of buildings).",
+                    "<b>Coverage rate</b> = covered buildings ÷ mapped buildings.",
+                    "<b>Functional water point:</b> drinking water point, excluding incomplete or unequipped stand-alone posts.",
+                    f"<b>External source:</b> {bm['source']} ({bm['url']}), licence {bm['licence']}. Buildings kept: confidence of at least "
+                    f"0.70 and area of at least {K.OB_SURFACE_MIN} m² ({f0(bm['batiments_retenus'])} of {f0(bm['batiments_togo'])}).",
+                    "<b>Why buildings:</b> people move and are only counted at the census; buildings show where people live today and "
+                    "allow the actual distance to a water point to be measured."]))
                 + section("Key findings", ul([
-                    f"<b>National theoretical coverage:</b> {nat['taux']:.1f}%; about <b>{f0(nat['non_desservie'])} people</b> without theoretical access.",
-                    f"<b>Deficit:</b> {f0(nat['deficit'])} WPE missing to meet the standard.",
-                    f"<b>Disparities:</b> {s['worst_reg']['nom']} has the lowest coverage ({s['worst_reg']['taux_desserte']:.1f}%), "
-                    f"{s['best_reg']['nom']} the highest ({s['best_reg']['taux_desserte']:.1f}%).",
+                    f"<b>National coverage:</b> {nat['taux_couv']:.1f}% of buildings; <b>{f0(nat['bat_non_couv'])} buildings</b> have no water "
+                    f"point within reach. Mean distance: {f0(nat['dist_moy'])} m.",
+                    f"<b>Disparities:</b> {s['worst_reg']['nom']} has the lowest coverage ({s['worst_reg']['taux_couv']:.1f}%), "
+                    f"{s['best_reg']['nom']} the highest ({s['best_reg']['taux_couv']:.1f}%).",
                     f"<b>Functionality:</b> {f0(s['pea_ko'])} of {f0(s['pea_n'])} stand-alone posts are incomplete or not equipped.",
-                    f"<b>Floods:</b> {f0(s['exp'])} water points ({s['exp_pct']:.1f}%) lie in high or very high risk zones."]))
+                    f"<b>Flood pollution:</b> {f0(s['exp'])} water points ({s['exp_pct']:.1f}%) lie in high or very high flood risk zones."]))
                 + section("Reading the charts", "<p>Clicking a bar, a donut slice or a map area shows a short comment with "
                           "figures. Clicking the legend hides a category.</p>")
-                + section("Keep in mind", "<p>Coverage is <b>theoretical</b>: normative facility capacity divided by population. It ignores "
-                          "private connections (major in Greater Lomé), actual distance and water quality.</p>"))
+                + section("Keep in mind", "<p>A building is not always a dwelling (schools, shops and warehouses are also detected). Private "
+                          "TdE connections are not in the data: Greater Lomé coverage is underestimated. In districts without boundaries "
+                          "(mainly Greater Lomé), buildings are allocated pro rata to population: these values are estimates.</p>"))
 
     if page == "parc":
         steps = [f"{e['detail']}" + (f" : <b>{f0(e['n'])}</b>" if e["n"] is not None else "") for e in log
@@ -149,31 +169,37 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
 
     if page == "pression":
         wp = s["worst_pref"]
-        lst = ", ".join(f"{r.nom} ({r.taux_desserte:.0f} %)" for r in wp.itertuples())
+        lst = ", ".join(f"{r.nom} ({r.taux_couv:.0f} %)" for r in wp.itertuples())
         if fr:
-            return (section("Objectif 3", "<p>Mettre en regard la pression démographique et les infrastructures existantes, de la région au canton.</p>")
+            return (section("Objectif 3", "<p>Mettre en regard les lieux de vie (bâtiments) et les points d'eau existants, de la région au canton.</p>")
                     + section("Méthodologie", ul([
-                        "<b>Capacité</b> d'une unité = somme des capacités normatives de ses points d'eau fonctionnels.",
-                        "<b>Habitants par EPE</b> = population ÷ (capacité ÷ 250). La norme est de 250 ; au-delà, la pression est excessive.",
-                        "<b>Taux de desserte théorique</b> = capacité ÷ population, plafonné à 100 %.",
-                        "<b>Déficit en EPE</b> = (population − capacité) ÷ 250 lorsque la population dépasse la capacité.",
-                        "Les cantons sont appariés entre recensement et inventaire par nom (correspondance exacte puis approchée), puis par GPS."]))
+                        f"<b>Bâtiment couvert</b> : point d'eau potable fonctionnel à {K.RAYON_URBAIN} m au plus en ville, {f0(K.RAYON_RURAL)} m en zone rurale.",
+                        "<b>Taux de couverture</b> = bâtiments couverts ÷ bâtiments recensés.",
+                        "<b>Distance moyenne</b> = moyenne, sur les bâtiments, de la distance au point d'eau fonctionnel le plus proche (à vol d'oiseau).",
+                        "<b>Bâtiments par point d'eau</b> = bâtiments ÷ points d'eau potable fonctionnels : la charge de chaque ouvrage.",
+                        "<b>Agrégation</b> : les comptes de bâtiments sont additionnés du canton à la commune, à la préfecture et à la région ; "
+                        "les taux sont recalculés à chaque niveau (pas de moyenne de taux).",
+                        "Source des bâtiments : Google Open Buildings v3 (2023), licence CC BY 4.0 / ODbL."]))
                     + section("Principaux constats", ul([
-                        f"Au niveau national, on compte <b>{f0(nat['hab_epe'])} habitants par EPE</b> (norme : 250).",
-                        f"Préfectures les moins desservies (hors Grand Lomé) : {lst}.",
-                        "Le Grand Lomé apparaît très sous-doté car les branchements privés TdE ne figurent pas dans les données : "
+                        f"Au niveau national, <b>{f1(nat['taux_couv'])} % des bâtiments</b> sont couverts, à {f0(nat['dist_moy'])} m en moyenne "
+                        f"d'un point d'eau ; on compte {f0(nat['bat_par_point'])} bâtiments par point d'eau fonctionnel.",
+                        f"Préfectures les moins couvertes (hors Grand Lomé) : {lst}.",
+                        "Le Grand Lomé apparaît peu couvert car les branchements privés TdE ne figurent pas dans les données : "
                         "son taux est à interpréter avec prudence."])))
-        return (section("Objective 3", "<p>Compare population pressure with existing infrastructure, from region to canton.</p>")
+        return (section("Objective 3", "<p>Compare where people live (buildings) with existing water points, from region to canton.</p>")
                 + section("Methodology", ul([
-                    "<b>Capacity</b> of a unit = sum of normative capacities of its functional water points.",
-                    "<b>People per WPE</b> = population ÷ (capacity ÷ 250). The standard is 250; above it, pressure is excessive.",
-                    "<b>Theoretical coverage</b> = capacity ÷ population, capped at 100%.",
-                    "<b>WPE deficit</b> = (population − capacity) ÷ 250 when population exceeds capacity.",
-                    "Cantons are matched between census and inventory by name (exact, then fuzzy), then by GPS."]))
+                    f"<b>Covered building</b>: functional drinking water point within {K.RAYON_URBAIN} m in towns, {f0(K.RAYON_RURAL)} m in rural areas.",
+                    "<b>Coverage rate</b> = covered buildings ÷ mapped buildings.",
+                    "<b>Mean distance</b> = average over buildings of the straight-line distance to the nearest functional water point.",
+                    "<b>Buildings per water point</b> = buildings ÷ functional drinking water points: the load on each facility.",
+                    "<b>Aggregation</b>: building counts are summed from canton to commune, prefecture and region; rates are recomputed "
+                    "at each level (no averaging of rates).",
+                    "Building source: Google Open Buildings v3 (2023), CC BY 4.0 / ODbL licence."]))
                 + section("Key findings", ul([
-                    f"Nationally there are <b>{f0(nat['hab_epe'])} people per WPE</b> (standard: 250).",
-                    f"Least served prefectures (excluding Greater Lomé): {lst}.",
-                    "Greater Lomé looks heavily under-served because private TdE connections are not in the data: interpret with caution."])))
+                    f"Nationally, <b>{nat['taux_couv']:.1f}% of buildings</b> are covered, {f0(nat['dist_moy'])} m from a water point on average; "
+                    f"there are {f0(nat['bat_par_point'])} buildings per functional water point.",
+                    f"Least covered prefectures (excluding Greater Lomé): {lst}.",
+                    "Greater Lomé looks poorly covered because private TdE connections are not in the data: interpret with caution."])))
 
     if page == "inondation":
         top = ", ".join(f"{k} ({f0(v)})" for k, v in s["exp_reg"].head(3).items())
@@ -218,8 +244,8 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
         if fr:
             return (section("Objectif", "<p>Identifier les régions et cantons où intervenir en premier, en combinant plusieurs dimensions du besoin.</p>")
                     + section("Score de priorité (0 à 100)", ul([
-                        f"<b>Déficit de desserte ({w['deficit']} %)</b> : 1 − taux de desserte théorique.",
-                        f"<b>Population non desservie ({w['pop']} %)</b> : rang centile du nombre d'habitants sans accès théorique.",
+                        f"<b>Déficit de couverture des bâtiments ({w['deficit']} %)</b> : 1 − part des bâtiments couverts.",
+                        f"<b>Bâtiments non couverts ({w['pop']} %)</b> : rang centile du nombre de bâtiments sans point d'eau à distance.",
                         f"<b>Exposition au risque de pollution ({w['risque']} %)</b> : part des points d'eau exposés à la pollution par les crues, ou part du territoire en zone inondable.",
                         f"<b>Ouvrages non fonctionnels ({w['fonct']} %)</b> : part des PEA incomplets ou non équipés.",
                         f"<b>Absence d'ouvrage motorisé ({w['durable']} %)</b> : canton desservi uniquement par des pompes manuelles.",
@@ -231,13 +257,13 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                         "« Ramener à 100 % » et « Poids par défaut » remettent les curseurs en ordre.",
                         "Le Grand Lomé est exclu par défaut, car il est desservi surtout par les branchements TdE, absents des données."]))
                     + section("Principaux constats (poids par défaut)", ul([
-                        f"<b>{len(crit)} cantons en priorité critique</b>, soit {f0(crit['pop_ref'].sum())} habitants.",
+                        f"<b>{len(crit)} cantons en priorité critique</b>, avec {f0(crit['bat_non_couv'].sum())} bâtiments non couverts.",
                         f"Répartition des cantons critiques : {rtxt}.",
                         f"Cinq premiers cantons : {t5}."])))
         return (section("Objective", "<p>Identify the regions and cantons to address first by combining several dimensions of need.</p>")
                 + section("Priority score (0 to 100)", ul([
-                    f"<b>Coverage gap ({w['deficit']}%)</b>: 1 − theoretical coverage.",
-                    f"<b>Unserved population ({w['pop']}%)</b>: percentile rank of people without theoretical access.",
+                    f"<b>Building coverage gap ({w['deficit']}%)</b>: 1 − share of covered buildings.",
+                    f"<b>Uncovered buildings ({w['pop']}%)</b>: percentile rank of the number of buildings without a water point within reach.",
                     f"<b>Exposure to pollution risk ({w['risque']}%)</b>: share of water points exposed to flood pollution, or share of the area in flood zones.",
                     f"<b>Non-functional facilities ({w['fonct']}%)</b>: share of incomplete or unequipped stand-alone posts.",
                     f"<b>No motorised facility ({w['durable']}%)</b>: canton served by handpumps only.",
@@ -249,7 +275,7 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                     "“Scale to 100%” and “Default weights” tidy the sliders.",
                     "Greater Lomé is excluded by default, as it is mainly served by TdE connections that are missing from the data."]))
                 + section("Key findings (default weights)", ul([
-                    f"<b>{len(crit)} cantons in critical priority</b>, home to {f0(crit['pop_ref'].sum())} people.",
+                    f"<b>{len(crit)} cantons in critical priority</b>, with {f0(crit['bat_non_couv'].sum())} uncovered buildings.",
                     f"Critical cantons by region: {rtxt}.",
                     f"Top five cantons: {t5}."])))
 

@@ -165,8 +165,8 @@ page_pression = ui.nav_panel("pression", ui.div(
     {"class": "local-filters"},
     ui.input_select("pres_level", L("f_niveau"), {"region": "Région", "prefecture": "Préfecture", "commune": "Commune",
                                                   "canton": "Canton"}, selected="prefecture"),
-    ui.input_select("pres_indic", L("f_indic"), {"taux_desserte": tr("i_desserte", "fr"), "hab_par_epe": tr("i_hab_epe", "fr"),
-                                                  "deficit_epe": tr("i_deficit", "fr"), "pop_non_desservie": tr("i_nondesservie", "fr")})),
+    ui.input_select("pres_indic", L("f_indic"), {"taux_couv": tr("i_couv", "fr"), "dist_moy": tr("i_dist", "fr"),
+                                                  "bat_par_point": tr("i_bat_point", "fr"), "bat_non_couv": tr("i_bat_nc", "fr")})),
     ui.div({"class": "grid-3"},
            ui.div({"class": "col-kpi"}, ui.output_ui("pres_kpis")),
            ui.div({"class": "col-mid"}, card("g_classement", ui.output_ui("pres_rank"))),
@@ -370,8 +370,8 @@ def server(input, output, session):
             ui.update_radio_buttons(id_, choices={b: tr(f"bm_{b}", lg) for b in BASEMAPS}, selected=input[id_](), inline=True)
         ui.update_select("pres_level", choices={k: tr(f"lvl_{k}", lg) for k in ("region", "prefecture", "commune", "canton")},
                          selected=input.pres_level())
-        ui.update_select("pres_indic", choices={"taux_desserte": tr("i_desserte", lg), "hab_par_epe": tr("i_hab_epe", lg),
-                                                "deficit_epe": tr("i_deficit", lg), "pop_non_desservie": tr("i_nondesservie", lg)},
+        ui.update_select("pres_indic", choices={"taux_couv": tr("i_couv", lg), "dist_moy": tr("i_dist", lg),
+                                                "bat_par_point": tr("i_bat_point", lg), "bat_non_couv": tr("i_bat_nc", lg)},
                          selected=input.pres_indic())
         ui.update_select("sim_techno", choices={k: tr(f"tech_{k}", lg) for k in ("mix", "pmh", "pv", "pea")},
                          selected=input.sim_techno())
@@ -462,18 +462,18 @@ def server(input, output, session):
             pr = pr[pr["pref_key"] == p]
         crit = (pr["classe"] == "Critique").sum()
         return ui.div({"class": "kpis"},
-                      kpi(C.fmt(n["pop_ref"]), tr("k_pop", lg, y=date_label(*ym(), lg)), "users", "blue"),
+                      kpi(C.fmt(n["n_bat"]), tr("k_bat", lg), "house", "blue", sub="Google Open Buildings v3"),
                       kpi(C.fmt(n["n_eau"]), tr("k_points", lg), "faucet-drip", "teal"),
-                      kpi(pct(n["taux"], lg), tr("k_desserte", lg), "droplet", "sky",
-                          sub=f"{C.fmt(n['hab_epe'])} {tr('c_hab_epe', lg)}"),
-                      kpi(C.fmt(n["deficit"]), tr("k_deficit", lg), "triangle-exclamation", "orange"),
+                      kpi(pct(n["taux_couv"], lg), tr("k_couv", lg), "droplet", "sky",
+                          sub=f"{tr('k_dist', lg)} : {C.fmt(n['dist_moy'])} m" if lg == "fr" else f"{tr('k_dist', lg)}: {C.fmt(n['dist_moy'])} m"),
+                      kpi(C.fmt(n["bat_non_couv"]), tr("k_bat_nc", lg), "triangle-exclamation", "orange"),
                       kpi(C.fmt(crit), tr("k_cantons_crit", lg), "bullseye", "red"))
 
     @render.ui
     def acc_bar():
         r, p = flt()
         a = AG(niveau_inf(), r, p)
-        a = a.sort_values("taux_desserte").head(15)
+        a = a.sort_values("taux_couv").head(15)
         return hc(C.bar_desserte(a, theme.get(), lang.get(), height=max(220, 34 * len(a) + 50)), lang.get())
 
     @render.ui
@@ -491,7 +491,7 @@ def server(input, output, session):
         r, p = flt(); lg = lang.get()
         lvl = "canton" if (r or p or com()) else "prefecture"
         a = AG(lvl, r, p)
-        return plot(M.choropleth(a, lvl, "taux_desserte", tr("i_desserte", lg), theme.get(), lg, input.bm_acc(),
+        return plot(M.choropleth(a, lvl, "taux_couv", tr("i_couv", lg), theme.get(), lg, input.bm_acc(),
                                  height=700, scale="div", region=r, pref=p, commune=com(), cmin=0, cmax=100, hover_fmt=":.1f"))
 
     # ------------------------------------------------------------- PARC
@@ -567,15 +567,12 @@ def server(input, output, session):
     def pres_kpis():
         lg = lang.get(); r, p = flt()
         n = NAT(r, p)
-        a = pres_agg()
-        a = a[a["pop_ref"] > 0]
-        sous = (a["hab_par_epe"].fillna(np.inf) > K.EPE_HAB).sum()
         return ui.div({"class": "kpis"},
-                      kpi(C.fmt(n["hab_epe"]), tr("k_hab_epe", lg), "scale-unbalanced", "blue"),
-                      kpi(C.fmt(n["non_desservie"]), tr("k_nondesservie", lg), "users", "orange"),
-                      kpi(f"{sous} / {len(a)}", tr("k_sous_norme", lg), "triangle-exclamation", "red",
-                          sub=tr(f"lvl_{input.pres_level()}", lg)),
-                      kpi(C.fmt(n["deficit"]), tr("k_deficit", lg), "faucet-drip", "teal"))
+                      kpi(pct(n["taux_couv"], lg), tr("i_couv", lg), "droplet", "sky",
+                          sub=f"{C.fmt(n['n_bat_couv'])} / {C.fmt(n['n_bat'])}"),
+                      kpi(C.fmt(n["bat_non_couv"]), tr("k_bat_nc", lg), "triangle-exclamation", "orange"),
+                      kpi(f"{C.fmt(n['dist_moy'])} m", tr("k_dist", lg), "route", "blue"),
+                      kpi(C.fmt(n["bat_par_point"]), tr("k_bat_point", lg), "house", "teal"))
 
     @render.ui
     def pres_rank():
@@ -589,24 +586,24 @@ def server(input, output, session):
         a = AG("canton" if lvl == "commune" else lvl, r, p)
         key, scale, hf = C.INDIC[v]
         fig = M.choropleth(a, lvl, v, tr(key, lg), theme.get(), lg, input.bm_pres(), height=540,
-                           scale=scale, region=r, pref=p, commune=com(), cmin=0 if v == "taux_desserte" else None,
-                           cmax=100 if v == "taux_desserte" else None, hover_fmt=hf)
+                           scale=scale, region=r, pref=p, commune=com(), cmin=0 if v == "taux_couv" else None,
+                           cmax=100 if v == "taux_couv" else None, hover_fmt=hf)
         note = ui.div({"class": "map-note"}, tr("commune_map", lg)) if lvl == "commune" else None
         return ui.TagList(note, plot(fig))
 
     @render.ui
     def pres_norme():
-        return hc(C.donut_norme(pres_agg(), theme.get(), lang.get(), height=300), lang.get())
+        return hc(C.donut_distance(pres_agg(), theme.get(), lang.get(), height=300), lang.get())
 
     @render.ui
     def pres_table():
         lg = lang.get()
-        a = pres_agg().sort_values("hab_par_epe", ascending=False)
+        a = pres_agg().sort_values("taux_couv")
         cols = [("nom", "c_nom", "")]
         if input.pres_level() != "region":
             cols.append(("region", "c_region", ""))
-        cols += [("pop_ref", "c_pop", "int"), ("n_eau", "c_points", "int"), ("taux_desserte", "c_desserte", "pct"),
-                 ("hab_par_epe", "c_hab_epe", "int"), ("deficit_epe", "c_deficit", "int")]
+        cols += [("n_bat", "c_bat", "int"), ("n_eau", "c_points", "int"), ("taux_couv", "c_couv", "pct"),
+                 ("bat_non_couv", "c_bat_nc", "int"), ("dist_moy", "c_dist", "int"), ("bat_par_point", "c_bat_point", "int")]
         return html_table(a, cols, lg, height=300)
 
     # ------------------------------------------------------------- INONDATION
@@ -660,7 +657,7 @@ def server(input, output, session):
         return ui.div({"class": "kpis"},
                       kpi(C.fmt(len(crit)), tr("k_cantons_crit", lg), "bullseye", "red",
                           sub=f"+ {C.fmt(len(high))} " + ("en priorité élevée" if lg == "fr" else "in high priority")),
-                      kpi(C.fmt(crit["pop_ref"].sum()), tr("k_pop_prio", lg), "users", "orange"))
+                      kpi(C.fmt(crit["bat_non_couv"].sum()), tr("k_bat_nc_prio", lg), "house", "orange"))
 
     @render.ui
     def prio_pie():
@@ -676,7 +673,7 @@ def server(input, output, session):
         d = prio().head(60)
         d = d.assign(rang_txt=d["rang"].astype(str))
         return html_table(d, [("rang_txt", "#", ""), ("canton", "c_canton", ""), ("prefecture", "c_pref", ""),
-                              ("region", "c_region", ""), ("pop_ref", "c_pop", "int"), ("taux_desserte", "c_desserte", "pct"),
+                              ("region", "c_region", ""), ("n_bat", "c_bat", "int"), ("taux_couv", "c_couv", "pct"),
                               ("n_exposes", "c_exposes", "int"), ("score", "c_score", "dec1"), ("classe", "c_classe", "")],
                           lg, badge_col="classe", height=380)
 
