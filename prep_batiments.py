@@ -14,7 +14,9 @@ Etapes :
   4. distance de chaque batiment au point d'eau potable fonctionnel le plus proche ;
   5. batiment couvert : a 500 m au plus en ville, a 1 km au plus en zone rurale ;
   6. rattachement au canton (contours) et agregation ; les batiments des cantons sans contour
-     (quartiers du Grand Lome surtout) leur sont repartis au prorata de la population (valeurs estimees).
+     (quartiers du Grand Lome surtout) leur sont repartis au prorata de la population ; un canton sans contour
+     situe dans le contour d'un voisin (reperes par ses points d'eau) partage les batiments de ce contour au
+     prorata de la population (valeurs estimees).
 Sorties (data/processed) : batiments_canton.parquet, batiments_hors.parquet, batiments_grille.parquet,
 batiments_meta.json
 """
@@ -127,6 +129,32 @@ sans["w"] = sans["pop_2022"] / sans.groupby("pref_key")["pop_2022"].transform("s
 for c in COLS:
     sans[c] = sans["pref_key"].map(bh[c]) * sans["w"]
 bc = pd.concat([bc, sans[["cid"] + COLS].assign(bat_estime=True)], ignore_index=True)
+
+# Cantons du recensement sans contour dont les batiments sont tombes dans le contour d'un canton voisin
+# (decoupages differents) : on repere ce contour hote grace a leurs points d'eau, puis ses batiments sont
+# partages entre le canton hote et les cantons invites au prorata de la population (valeurs estimees).
+reste = cant_all[(cant_all["pop_2022"] > 0) & ~cant_all["cid"].isin(set(bc["cid"]))]
+if len(reste):
+    pts_c = P[P["lon"].notna()].assign(cid=lambda d: d["pref_key"].astype(str) + "|" + d["canton_key"].astype(str))
+    pts_c = pts_c[pts_c["cid"].isin(set(reste["cid"]))]
+    pp = shapely.points(pts_c["lon"].values, pts_c["lat"].values)
+    i_p, i_g = tree.query(pp, predicate="within")
+    hote = (pd.DataFrame({"cid": pts_c["cid"].values[i_p], "hote": cids[i_g]})
+            .groupby("cid")["hote"].agg(lambda x: x.mode().iat[0]))
+    pop = cant_all.set_index("cid")["pop_2022"]
+    bc = bc.set_index("cid")
+    for h, invites in hote.groupby(hote).groups.items():
+        if h not in bc.index:
+            continue
+        groupe = [h] + list(invites)
+        w = pop.reindex(groupe).fillna(0)
+        w = w / w.sum()
+        base = bc.loc[h, COLS].astype(float)
+        for c in groupe:
+            bc.loc[c, COLS] = (base * w[c]).values
+            bc.loc[c, "bat_estime"] = True
+    bc = bc.reset_index()
+    print("cantons partages avec un contour voisin :", len(hote), dict(hote))
 bc.to_parquet(OUT / "batiments_canton.parquet", index=False)
 bh[~bh.index.isin(sans["pref_key"])].reset_index().to_parquet(OUT / "batiments_hors.parquet", index=False)
 
@@ -149,7 +177,7 @@ meta = {
     "agglomerations": int(agglo_ok.sum()), "part_urbaine": float(b["urbain"].mean()),
     "taux_couverture": float(b["couvert"].mean()), "distance_moyenne_m": float(b["dist"].mean()),
     "distance_mediane_m": float(np.median(b["dist"])),
-    "hors_canton": int((~b["dans_canton"]).sum()), "cantons_estimes": int(len(sans)),
+    "hors_canton": int((~b["dans_canton"]).sum()), "cantons_estimes": int(bc["bat_estime"].sum()),
     "points_eau_fonctionnels": int(len(pe)),
 }
 json.dump(meta, open(OUT / "batiments_meta.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
