@@ -315,3 +315,9 @@ body { margin: 0; }
 .note-text { font-size: 12.5px; line-height: 1.45; color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .note-card { transition: none; } }
 @media (max-width: 900px) { .note-card.left, .note-card.right { left: 16px; right: 16px; width: auto; } }
+
+/* alerte : PEA a remettre en etat */
+.kpi-alert { background: #C0392B; }
+.kpi-alert .kpi-val, .kpi-alert .kpi-lab, .kpi-alert .kpi-sub { color: #fff; }
+.kpi-alert .kpi-ico svg { fill: #fff; opacity: .95; }
+[data-theme="dark"] .kpi-alert { background: #8E2A20; }

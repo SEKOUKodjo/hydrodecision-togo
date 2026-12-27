@@ -242,7 +242,7 @@ coso["type_court"] = coso["type"].replace({
     "Forages photovoltaïques dans les établissements scolaires": "Établissements scolaires",
     "Forage Photovoltaïque (Centre communautaire)": "Centre communautaire",
     "Forages photovoltaïques dans les marchés pour eau de boisson": "Marchés (eau de boisson)",
-    "Forage Photovoltaïque (Salle de réunion)": "Salle de réunion",
+    "Forage Photovoltaïque (Salle de réunion)": "Centre communautaire",  # 1 seul forage : regroupe
 })
 coso["works_type"] = coso["works_type"].map(pretty)
 

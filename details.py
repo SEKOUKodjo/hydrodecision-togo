@@ -120,10 +120,12 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                               "barrages, agences TdE) et projet COSO. Traitements appliqués :</p>" + ul(steps))
                     + section("Mesure de la fonctionnalité", ul([
                         "<b>Limite majeure :</b> les inventaires PMH et bornes-fontaines <b>ne contiennent aucun statut de panne ou d'abandon</b>.",
-                        "<b>PEA :</b> l'état d'équipement sert d'indicateur ; un PEA sans pompe ou sans réservoir est considéré non fonctionnel.",
+                        "<b>PEA :</b> l'état d'équipement sert d'indicateur ; un PEA sans pompe ou sans réservoir est <b>à remettre en état</b>. "
+                        "Part à remettre en état = PEA à remettre en état ÷ PEA dont l'état est renseigné ou non, par territoire.",
                         "<b>Agences TdE :</b> statut « en service », « inachevé » ou « en construction ».",
                         "<b>COSO :</b> avancement des travaux et existence d'un plan de maintenance.",
-                        f"<b>PMH :</b> un taux de panne hypothétique (par défaut {K.TAUX_PANNE_DEFAUT} %, revue Foster et al. 2019) est appliqué dans la simulation."]))
+                        f"<b>PMH :</b> les inventaires ne donnent <b>aucun état</b> ; la part à remettre en état affichée porte donc <b>uniquement sur les PEA</b>. "
+                        f"Pour les PMH, un taux de panne hypothétique (par défaut {K.TAUX_PANNE_DEFAUT} %, revue Foster et al. 2019) est appliqué dans les recommandations."]))
                     + section("Principaux constats", ul([
                         f"{f0(s['pea_ko'])} PEA sur {f0(s['pea_n'])} ({f1(s['pea_ko']/s['pea_n']*100)} %) sont incomplets ou non équipés.",
                         f"{s['coso_ok']} forages COSO sur {s['coso_n']} sont achevés ou réceptionnés, mais <b>{f1(s['coso_noplan'])} % n'ont pas de plan de maintenance</b>.",
@@ -134,10 +136,12 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                           "dams, TdE offices) and the COSO project. Processing steps (labels in French):</p>" + ul(steps))
                 + section("Measuring functionality", ul([
                     "<b>Major limitation:</b> handpump and standpipe inventories <b>contain no breakdown or abandonment status</b>.",
-                    "<b>Stand-alone posts:</b> equipment status is used as a proxy; a post without pump or tank is considered non-functional.",
+                    "<b>Stand-alone posts:</b> equipment status is used as a proxy; a post without pump or tank is <b>to be restored</b>. "
+                    "Share to restore = posts to restore ÷ all posts, by area.",
                     "<b>TdE offices:</b> status in service, unfinished or under construction.",
                     "<b>COSO:</b> works progress and existence of a maintenance plan.",
-                    f"<b>Handpumps:</b> an assumed breakdown rate (default {K.TAUX_PANNE_DEFAUT}%, Foster et al. 2019 review) is applied in the simulation."]))
+                    f"<b>Handpumps:</b> the inventories record <b>no status</b>, so the share to restore shown covers <b>stand-alone posts only</b>. "
+                    f"For handpumps, an assumed breakdown rate (default {K.TAUX_PANNE_DEFAUT}%, Foster et al. 2019 review) is applied in the recommendations."]))
                 + section("Key findings", ul([
                     f"{f0(s['pea_ko'])} of {f0(s['pea_n'])} stand-alone posts ({s['pea_ko']/s['pea_n']*100:.1f}%) are incomplete or not equipped.",
                     f"{s['coso_ok']} of {s['coso_n']} COSO boreholes are completed or handed over, but <b>{s['coso_noplan']:.1f}% have no maintenance plan</b>.",
@@ -174,28 +178,32 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
     if page == "inondation":
         top = ", ".join(f"{k} ({f0(v)})" for k, v in s["exp_reg"].head(3).items())
         if fr:
-            return (section("Objectif 4", "<p>Croiser l'exposition au risque d'inondation avec la localisation des ouvrages hydrauliques.</p>")
+            return (section("Objectif 4", "<p>Croiser le risque d'inondation avec la localisation des ouvrages. L'inondation est traitée comme un "
+                                    "<b>facteur de pollution des sources d'eau</b> : lors d'une crue, l'eau de surface chargée de déchets et de matières fécales "
+                                    "peut entrer dans les puits et forages et rendre l'eau impropre à la consommation.</p>")
                     + section("Données et méthode", ul([
                         "<b>Indice de risque d'inondation (FRI)</b> sur une grille de 1 km × 1 km couvrant le Togo (57 738 cellules).",
                         "Chaque ouvrage reçoit la valeur de la cellule qui le contient.",
                         "<b>Classes définies par seuils naturels</b> (la distribution est bimodale, avec un groupe distinct au-delà de 0,06) : "
                         "faible < 0,015 ≤ modéré < 0,025 ≤ élevé < 0,06 ≤ très élevé.",
-                        "Un ouvrage est dit <b>exposé</b> s'il se trouve en classe élevée ou très élevée."]))
+                        "Un ouvrage est dit <b>exposé à la pollution</b> s'il se trouve en classe élevée ou très élevée."]))
                     + section("Principaux constats", ul([
-                        f"<b>{f0(s['exp'])} points d'eau</b> ({f1(s['exp_pct'])} %) sont exposés.",
+                        f"<b>{f0(s['exp'])} points d'eau</b> ({f1(s['exp_pct'])} %) sont exposés à la pollution par les crues.",
                         f"Régions les plus concernées : {top}.",
                         "Les zones à risque très élevé coïncident avec les fonds de vallée (Oti, Mono, Zio) et les grandes agglomérations."]))
                     + section("Recommandation", "<p>Pour les ouvrages exposés : surélever les têtes de forage, construire des dalles anti-bourbier "
                               "et des drainages, et surveiller la qualité de l'eau après chaque crue. Éviter d'implanter de nouveaux forages dans les cellules à risque très élevé.</p>"))
-        return (section("Objective 4", "<p>Overlay flood risk exposure with the location of water facilities.</p>")
+        return (section("Objective 4", "<p>Overlay flood risk with the location of water facilities. Flooding is treated as a "
+                                "<b>source of water pollution</b>: during a flood, surface water carrying waste and faecal matter can enter "
+                                "wells and boreholes and make the water unsafe to drink.</p>")
                 + section("Data and method", ul([
                     "<b>Flood Risk Index (FRI)</b> on a 1 km × 1 km grid covering Togo (57,738 cells).",
                     "Each facility takes the value of the cell that contains it.",
                     "<b>Classes based on natural breaks</b> (bimodal distribution with a distinct group above 0.06): "
                     "low < 0.015 ≤ moderate < 0.025 ≤ high < 0.06 ≤ very high.",
-                    "A facility is <b>exposed</b> when it lies in the high or very high class."]))
+                    "A facility is <b>exposed to pollution</b> when it lies in the high or very high class."]))
                 + section("Key findings", ul([
-                    f"<b>{f0(s['exp'])} water points</b> ({s['exp_pct']:.1f}%) are exposed.",
+                    f"<b>{f0(s['exp'])} water points</b> ({s['exp_pct']:.1f}%) are exposed to flood pollution.",
                     f"Most affected regions: {top}.",
                     "Very high risk zones coincide with valley floors (Oti, Mono, Zio) and major towns."]))
                 + section("Recommendation", "<p>For exposed facilities: raise wellheads, build aprons and drainage, and monitor water quality "
@@ -212,7 +220,7 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                     + section("Score de priorité (0 à 100)", ul([
                         f"<b>Déficit de desserte ({w['deficit']} %)</b> : 1 − taux de desserte théorique.",
                         f"<b>Population non desservie ({w['pop']} %)</b> : rang centile du nombre d'habitants sans accès théorique.",
-                        f"<b>Exposition aux inondations ({w['risque']} %)</b> : part des points d'eau exposés, ou part du territoire en zone à risque.",
+                        f"<b>Exposition au risque de pollution ({w['risque']} %)</b> : part des points d'eau exposés à la pollution par les crues, ou part du territoire en zone inondable.",
                         f"<b>Ouvrages non fonctionnels ({w['fonct']} %)</b> : part des PEA incomplets ou non équipés.",
                         f"<b>Absence d'ouvrage motorisé ({w['durable']} %)</b> : canton desservi uniquement par des pompes manuelles.",
                         "Classes : critique ≥ 60, élevée ≥ 45, modérée ≥ 30, faible < 30.",
@@ -230,7 +238,7 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                 + section("Priority score (0 to 100)", ul([
                     f"<b>Coverage gap ({w['deficit']}%)</b>: 1 − theoretical coverage.",
                     f"<b>Unserved population ({w['pop']}%)</b>: percentile rank of people without theoretical access.",
-                    f"<b>Flood exposure ({w['risque']}%)</b>: share of exposed water points, or share of the area in risk zones.",
+                    f"<b>Exposure to pollution risk ({w['risque']}%)</b>: share of water points exposed to flood pollution, or share of the area in flood zones.",
                     f"<b>Non-functional facilities ({w['fonct']}%)</b>: share of incomplete or unequipped stand-alone posts.",
                     f"<b>No motorised facility ({w['durable']}%)</b>: canton served by handpumps only.",
                     "Classes: critical ≥ 60, high ≥ 45, moderate ≥ 30, low < 30.",
@@ -254,7 +262,7 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                     "<b>2. Maintenance d'abord :</b> remise en service des PMH en panne (taux hypothétique) et des PEA incomplets, dans la limite du besoin du canton. C'est l'option la moins chère par habitant.",
                     "<b>3. Ouvrages neufs :</b> le besoin restant est couvert par la technologie choisie, selon la capacité de chaque type (250 à 500 habitants).",
                     "<b>4. Entretien :</b> chaque nouvel ouvrage reçoit un fonds d'entretien initial (250 000 FCFA, référence COSO).",
-                    "<b>5. Protection :</b> en option, les ouvrages exposés aux inondations sont protégés.",
+                    "<b>5. Protection :</b> en option, les ouvrages exposés à la pollution par les crues sont protégés (surélévation, dalle, drainage).",
                     "<b>6. Budget :</b> les cantons sont financés dans l'ordre du score de priorité jusqu'à épuisement du budget."]))
                 + section("Sources des coûts", ul([
                     f"<b>Mesurés :</b> contrats réels du projet COSO ({cr['coso_n']} contrats ; médiane construction {f1(cr['coso_construction_median']/1e6)} M FCFA, "
@@ -268,7 +276,7 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                 "<b>2. Maintenance first:</b> restore broken handpumps (assumed rate) and incomplete stand-alone posts, up to the canton's need. This is the cheapest option per person.",
                 "<b>3. New facilities:</b> the remaining need is covered by the chosen technology, based on each type's capacity (250 to 500 people).",
                 "<b>4. Upkeep:</b> each new facility receives an initial maintenance fund (FCFA 250,000, COSO reference).",
-                "<b>5. Protection:</b> optionally, flood-exposed facilities are protected.",
+                "<b>5. Protection:</b> optionally, facilities exposed to flood pollution are protected (raised wellhead, apron, drainage).",
                 "<b>6. Budget:</b> cantons are funded in priority-score order until the budget runs out."]))
             + section("Cost sources", ul([
                 f"<b>Measured:</b> actual COSO contracts ({cr['coso_n']} contracts; median construction FCFA {cr['coso_construction_median']/1e6:.1f} M, "

@@ -151,15 +151,15 @@ page_accueil = ui.nav_panel("accueil", ui.div(
 page_parc = ui.nav_panel("parc", ui.div(
     {"class": "grid-3"},
     ui.div({"class": "col-kpi"}, ui.output_ui("parc_kpis")),
-    ui.div({"class": "col-mid"}, card("g_types_region", ui.output_ui("parc_types")), card("g_pea_etat", ui.output_ui("parc_pea"))),
+    ui.div({"class": "col-mid"}, card("g_types_region", ui.output_ui("parc_types")), card("g_pea_etat", ui.output_ui("parc_pea")),
+           card("g_pea_manque", ui.output_ui("parc_pea_manque"))),
     ui.div({"class": "col-map"}, card("g_carte_points", ui.div({"class": "map-opts"},
            ui.input_checkbox_group("parc_layers", None, {str(i): g[0] for i, g in enumerate(C.GROUPE_LABEL)},
                                    selected=["0", "1", "2"], inline=True)),
            ui.output_ui("parc_map"), tools=basemap_radio("bm_parc"), cls="map-card")),
 ), ui.div({"class": "grid-3eq"},
           card("g_organisme", ui.output_ui("parc_org")), card("g_coso", ui.output_ui("parc_coso")),
-          card("g_coso_cout", ui.output_ui("parc_coso_cost"))),
-    card("g_fonct_table", ui.output_ui("parc_table")), value="parc")
+          card("g_coso_cout", ui.output_ui("parc_coso_cost"))), value="parc")
 
 page_pression = ui.nav_panel("pression", ui.div(
     {"class": "local-filters"},
@@ -182,7 +182,7 @@ page_inondation = ui.nav_panel("inondation", ui.div(
            ui.input_checkbox_group("inon_layers", None, {"cells": tr("cellules_risque", "fr"), "pts": tr("points_exposes", "fr")},
                                    selected=["cells", "pts"], inline=True)),
            ui.output_ui("inon_map"), tools=basemap_radio("bm_inon"), cls="map-card")),
-), card("g_table_risque", ui.output_ui("inon_table")), value="inondation")
+), value="inondation")
 
 page_priorites = ui.nav_panel("priorites", ui.div(
     {"class": "grid-3"},
@@ -227,8 +227,7 @@ page_reco = ui.nav_panel(
                            ui.div({"class": "sim-costs"}, *cost_inputs))),
     ui.div({"class": "signal", "id": "signal"},
            ui.div({"class": "signal-ic"}, icon_svg("bell")),
-           ui.div({"class": "signal-body"}, ui.div({"class": "signal-tag"}, L("signal_tag")), ui.output_ui("reco_signal")),
-           ui.download_button("dl_pdf", L("dl_pdf"), icon=icon_svg("file-pdf"), class_="btn-pdf")),
+           ui.div({"class": "signal-body"}, ui.div({"class": "signal-tag"}, L("signal_tag")), ui.output_ui("reco_signal"))),
     ui.output_ui("reco_note"),
     ui.output_ui("reco_kpis"),
     ui.div({"class": "grid-2"}, card("g_invest_pie", ui.output_ui("reco_pie")),
@@ -510,7 +509,11 @@ def server(input, output, session):
                       kpi(C.fmt(len(pts)), tr("k_ouvrages", lg), "map-location-dot", "blue"),
                       kpi(pct(ok / max(len(pea), 1) * 100, lg, 0), tr("k_pea_ok", lg), "screwdriver-wrench", "teal",
                           sub=f"{C.fmt(ok)} / {C.fmt(len(pea))}"),
-                      kpi(C.fmt(ko), tr("k_pea_ko", lg), "triangle-exclamation", "orange"),
+                      kpi(C.fmt(ko), tr("k_pea_ko", lg), "triangle-exclamation", "alert",
+                          sub=" · ".join(f"{k} {C.fmt(v)}" for k, v in
+                                         pea[pea["fonctionnel"] == "Non"].groupby(
+                                             pea["prefecture" if r else "region"].astype(str)).size()
+                                         .sort_values(ascending=False).head(5).items())),
                       kpi(f"{recv} / {len(cs)}", tr("k_coso", lg), "solar-panel", "sky",
                           sub=f"{pct(noplan, lg, 0)} {tr('k_coso_plan', lg)}"))
 
@@ -522,7 +525,13 @@ def server(input, output, session):
     @render.ui
     def parc_pea():
         r, p = flt()
-        return hc(C.pie_pea(FP(r, p), theme.get(), lang.get(), height=300), lang.get())
+        col = "canton_label" if p else "prefecture" if r else "region"
+        return hc(C.bar_pea_etat(FP(r, p), col, theme.get(), lang.get(), height=300), lang.get())
+
+    @render.ui
+    def parc_pea_manque():
+        r, p = flt()
+        return hc(C.bar_pea_manque(FP(r, p), theme.get(), lang.get(), height=240), lang.get())
 
     @render.ui
     def parc_map():
@@ -547,21 +556,6 @@ def server(input, output, session):
     @render.ui
     def parc_coso_cost():
         return hc(C.bar_coso_cost(coso_f(), theme.get(), lang.get(), height=300), lang.get())
-
-    @render.ui
-    def parc_table():
-        lg = lang.get(); r, p = flt()
-        pts = FP(r, p)
-        pts = pts.assign(is_pea=pts["code"] == "PEA", ko=(pts["code"] == "PEA") & (pts["fonctionnel"] == "Non"),
-                         ag=(pts["code"] == "AGENCE") & (pts["fonctionnel"] == "Non"))
-        t = (pts.groupby(["region", "prefecture"], observed=True)
-             .agg(n_eau=("eau_potable", "sum"), n_pea=("is_pea", "sum"), n_ko=("ko", "sum"), n_ag=("ag", "sum"))
-             .reset_index())
-        t["pct_ko"] = np.where(t["n_pea"] > 0, t["n_ko"] / t["n_pea"] * 100, np.nan)
-        t = t.sort_values("pct_ko", ascending=False)
-        return html_table(t, [("region", "c_region", ""), ("prefecture", "c_pref", ""), ("n_eau", "c_points", "int"),
-                              ("n_pea", "c_pea", "int"), ("n_ko", "c_pea_ko", "int"), ("pct_ko", "c_part", "pct"),
-                              ("n_ag", "c_agences_ko", "int")], lg, height=360)
 
     # ------------------------------------------------------------- PRESSION
     @reactive.calc
@@ -648,15 +642,6 @@ def server(input, output, session):
         return plot(M.map_risque(AG("canton", r, p), FP(r, p), theme.get(), lang.get(), input.bm_inon(),
                                  r, p, show_cells="cells" in lay, show_pts="pts" in lay, height=600,
                                  commune=com()))
-
-    @render.ui
-    def inon_table():
-        lg = lang.get(); r, p = flt()
-        a = AG("canton", r, p)
-        a = a[a["n_exposes"] > 0].sort_values("n_exposes", ascending=False)
-        return html_table(a, [("canton", "c_canton", ""), ("prefecture", "c_pref", ""), ("region", "c_region", ""),
-                              ("n_eau", "c_points", "int"), ("n_exposes", "c_exposes", "int"), ("part_exposes", "c_part", "pct"),
-                              ("pop_ref", "c_pop", "int")], lg, max_rows=100, height=360)
 
     # ------------------------------------------------------------- PRIORITES
     @reactive.calc
@@ -785,18 +770,6 @@ def server(input, output, session):
                               ("classe", "c_classe", ""), ("n_rehab", "c_rehab", "int"), ("n_neufs", "c_neufs", "int"),
                               ("cout_total", "c_cout", "M"), ("gain", "c_gain", "int")], lg, max_rows=15,
                           badge_col="classe")
-
-    @render.download(filename=lambda: f"hydrodecision_togo_simulation_{nom_fichier()}_{input.sim_horizon()}_{lang.get()}.pdf",
-                     media_type="application/pdf")
-    def dl_pdf():
-        d = sim()
-        lg = lang.get()
-        note = None
-        if cible_lome():
-            note = ("Le Grand Lomé est surtout desservi par des branchements TdE absents des données : montants à "
-                    "interpréter avec prudence." if lg == "fr" else
-                    "Greater Lomé is mainly served by TdE connections missing from the data: interpret with caution.")
-        yield report.build_pdf(sim_params(), D.sim_summary(d), d, lg, territoire(lg), couts(), niveau_inf(), note)
 
     @render.ui
     def reco_costs():

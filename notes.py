@@ -27,10 +27,10 @@ def fr(lang):
 
 
 # accord au singulier quand le nombre vaut 1 (« 1 point d'eau exposé »)
-_SING = [("points d'eau exposés", "point d'eau exposé"), ("points d'eau", "point d'eau"), ("nouveaux points d'eau", "nouveau point d'eau"),
+_SING = [("points d'eau exposés", "point d'eau exposé"), ("points d'eau sur", "point d'eau sur"), ("points d'eau", "point d'eau"), ("nouveaux points d'eau", "nouveau point d'eau"),
          ("forages", "forage"), ("cantons", "canton"), ("ouvrages réparés", "ouvrage réparé"), ("ouvrages protégés", "ouvrage protégé"),
          ("ouvrages", "ouvrage"), ("contrats réels", "contrat réel"), ("réparations", "réparation"), ("habitants", "habitant"),
-         ("bénéficiaires", "bénéficiaire"), ("unités", "unité"), ("flood-exposed water points", "flood-exposed water point"),
+         ("bénéficiaires", "bénéficiaire"), ("unités", "unité"), ("flood-exposed water points", "flood-exposed water point"), ("water points exposed", "water point exposed"),
          ("water points", "water point"), ("new water points", "new water point"), ("boreholes", "borehole"),
          ("facilities", "facility"), ("actual contracts", "actual contract"), ("repairs", "repair"), ("units", "unit"),
          ("beneficiaries", "beneficiary")]
@@ -80,18 +80,19 @@ def priorite(r, lang) -> str:
     if fr(lang):
         return (f"Score {f'{r["score"]:.1f}'.replace('.', ',')} (priorité {r['classe'].lower()}, rang {int(r['rang'])}) : desserte de "
                 f"{pc(r['taux_desserte'], lang)}, {n0(r['pop_non_desservie'])} habitants sans accès théorique, "
-                f"{n0(r['n_exposes'])} points d'eau exposés aux inondations.")
+                f"{n0(r['n_exposes'])} points d'eau exposés à la pollution par les crues.")
     return (f"Score {r['score']:.1f} ({mod(r['classe'], lang).lower()} priority, rank {int(r['rang'])}): coverage "
             f"{pc(r['taux_desserte'], lang)}, {n0(r['pop_non_desservie'])} people without theoretical access, "
-            f"{n0(r['n_exposes'])} flood-exposed water points.")
+            f"{n0(r['n_exposes'])} water points exposed to flood pollution.")
 
 
 def risque_canton(r, lang) -> str:
     fri = r.get("fri_moy")
     fri_s = "–" if fri is None or pd.isna(fri) else f"{fri:.3f}".replace(".", "," if fr(lang) else ".")
     if fr(lang):
-        return f"Indice de risque moyen {fri_s} ; {n0(r['n_exposes'])} points d'eau exposés sur {n0(r['n_eau'])}."
-    return f"Mean risk index {fri_s}; {n0(r['n_exposes'])} of {n0(r['n_eau'])} water points exposed."
+        return (f"Indice de risque d'inondation moyen {fri_s} ; {n0(r['n_exposes'])} points d'eau sur {n0(r['n_eau'])} "
+                "exposés à la pollution par les crues.")
+    return f"Mean flood risk index {fri_s}; {n0(r['n_exposes'])} of {n0(r['n_eau'])} water points exposed to flood pollution."
 
 
 # ---------------------------------------------------------------------------
@@ -151,16 +152,33 @@ PEA_CONSEIL = {
 }
 
 
-def pea(p: pd.Series, etats, lang):
-    tot = p.sum()
+def pea_etat(t: pd.DataFrame, g, lang):
     out = []
-    for e in etats:
-        v = p.get(e, 0)
-        conseil = PEA_CONSEIL[e][0 if fr(lang) else 1]
-        txt = (f"{n0(v)} PEA ({pc(v / tot * 100, lang)}) : {conseil}" if fr(lang)
-               else f"{n0(v)} posts ({pc(v / tot * 100, lang)}): {conseil}")
-        out.append((mod(e, lang), txt))
+    for terr, r in t.iterrows():
+        tot = r.sum()
+        v = r[g]
+        if fr(lang):
+            txt = {"ko": f"{n0(v)} PEA sur {n0(tot)} ({pc(v / tot * 100 if tot else 0, lang)}) sont à remettre en état : "
+                         "il leur manque la pompe, le réservoir ou les deux.",
+                   "fonct": f"{n0(v)} PEA sur {n0(tot)} ({pc(v / tot * 100 if tot else 0, lang)}) sont complets (pompe et réservoir).",
+                   "inconnu": f"{n0(v)} PEA sur {n0(tot)} n'ont pas d'état renseigné : à vérifier sur le terrain."}[g]
+        else:
+            txt = {"ko": f"{n0(v)} of {n0(tot)} posts ({pc(v / tot * 100 if tot else 0, lang)}) need restoring: "
+                         "pump, tank or both are missing.",
+                   "fonct": f"{n0(v)} of {n0(tot)} posts ({pc(v / tot * 100 if tot else 0, lang)}) are complete (pump and tank).",
+                   "inconnu": f"{n0(v)} of {n0(tot)} posts have no recorded status: to be checked on site."}[g]
+        out.append((str(terr), txt))
     return out
+
+
+def pea_manque(vals, labels, lang):
+    tot = sum(vals)
+    conseils = [("une pompe, souvent solaire, suffit à les remettre en service.", "a pump, often solar, is enough to restore them."),
+                ("un réservoir est à installer pour assurer le stockage.", "a tank must be installed for storage."),
+                ("un équipement complet est à prévoir.", "full equipment is required.")]
+    return [(lab, (f"{n0(v)} PEA ({pc(v / tot * 100, lang)} des PEA à remettre en état) : " if fr(lang)
+                   else f"{n0(v)} posts ({pc(v / tot * 100, lang)} of posts to restore): ") + conseils[i][0 if fr(lang) else 1])
+            for i, (v, lab) in enumerate(zip(vals, labels))]
 
 
 def organisme(d: pd.Series, lang):
@@ -229,9 +247,10 @@ def norme(a: pd.DataFrame, lang):
 RISQUE_CONSEIL = {
     "Faible": ("risque négligeable.", "negligible risk."),
     "Modéré": ("risque à surveiller.", "risk to monitor."),
-    "Élevé": ("ouvrages à protéger (tête de forage surélevée, drainage).", "facilities to protect (raised wellhead, drainage)."),
-    "Très élevé": ("zone inondable : protéger les ouvrages et ne pas y implanter de nouveaux forages.",
-                   "flood zone: protect facilities and avoid new boreholes there."),
+    "Élevé": ("risque de pollution de l'eau lors des crues : protéger la tête de forage (surélévation, dalle, drainage) et contrôler la qualité de l'eau.",
+              "risk of water contamination during floods: protect the wellhead (raised, apron, drainage) and test water quality."),
+    "Très élevé": ("zone inondable : forte probabilité de contamination ; protéger les ouvrages, contrôler l'eau après chaque crue et ne pas y implanter de nouveaux forages.",
+                   "flood zone: high likelihood of contamination; protect facilities, test water after each flood and avoid new boreholes there."),
 }
 
 
@@ -247,10 +266,10 @@ def risque_region(t: pd.DataFrame, total_eau: pd.Series, classe, lang):
     for reg, v in t[classe].items():
         tot_ex, tot = t.loc[reg].sum(), total_eau.get(reg, 0)
         if fr(lang):
-            txt = (f"{n0(v)} points d'eau en risque {classe.lower()} ; {n0(tot_ex)} exposés au total, soit "
+            txt = (f"{n0(v)} points d'eau en risque {classe.lower()} ; {n0(tot_ex)} exposés au total à la pollution par les crues, soit "
                    f"{pc(tot_ex / tot * 100 if tot else 0, lang)} des points d'eau de la région.")
         else:
-            txt = (f"{n0(v)} water points at {mod(classe, lang).lower()} risk; {n0(tot_ex)} exposed in total, "
+            txt = (f"{n0(v)} water points at {mod(classe, lang).lower()} risk; {n0(tot_ex)} exposed to flood pollution in total, "
                    f"{pc(tot_ex / tot * 100 if tot else 0, lang)} of the region's water points.")
         out.append((f"{reg} · {mod(classe, lang)}", txt))
     return out
@@ -296,7 +315,7 @@ def prio_region(prio: pd.DataFrame, t: pd.DataFrame, classe, lang):
 def invest(f: pd.DataFrame, keys, lang):
     tot = f["cout_total"].sum()
     lab = {"rehab": ("Réhabilitations", "Rehabilitations"), "neufs": ("Nouveaux ouvrages", "New facilities"),
-           "protect": ("Protection inondation", "Flood protection")}
+           "protect": ("Protection contre la pollution", "Pollution protection")}
     col = {"rehab": "cout_rehab", "neufs": "cout_neufs", "protect": "cout_protect"}
     nb = {"rehab": f["n_rehab"].sum(), "neufs": f["n_neufs"].sum(),
           "protect": f["n_protect"].sum() if "n_protect" in f else 0}

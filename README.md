@@ -33,11 +33,11 @@ proposé par défaut : variable d'environnement `HYDRO_FOND=clair|sombre|sat|osm
 | Onglet | Objectif du document « Le problème » | Contenu |
 |---|---|---|
 | **Accueil** | Synthèse | Indicateurs nationaux, desserte par région, composition du parc, carte, principaux constats |
-| **État du parc & fonctionnalité** | Obj. 1 et 2 | Carte des points d'eau, types par région, état d'équipement des PEA, maîtrise d'ouvrage, **projet COSO** (usages, coûts réels) |
+| **État du parc & fonctionnalité** | Obj. 1 et 2 | Carte des points d'eau, types par région, **PEA à remettre en état** (alerte, état par territoire, équipement manquant), maîtrise d'ouvrage, **projet COSO** (usages, coûts réels) |
 | **Pression démographique** | Obj. 3 | Habitants par EPE, taux de desserte, déficit ; région, préfecture, commune ou canton |
-| **Risque d'inondation** | Obj. 4 | Grille de risque d'inondation (FRI, 1 km) croisée avec les ouvrages, ouvrages exposés par région et par type |
+| **Inondation et pollution** | Obj. 4 | Grille de risque d'inondation (FRI, 1 km) croisée avec les ouvrages : l'inondation est traitée comme un **facteur de pollution des points d'eau** ; points d'eau exposés à la pollution par région |
 | **Priorités territoriales** | Régions et cantons prioritaires | Score de priorité pondérable (5 critères), carte et classement des cantons |
-| **Recommandations & simulation** | Obj. 5 | Encadré de recommandation (flash à chaque nouveau calcul, vert si le besoin est déjà couvert) avec le rapport PDF du territoire filtré ; montants en milliards, millions ou FCFA selon l'ordre de grandeur ; investissement détaillé au niveau inférieur (région > préfecture > commune > canton) ; simulation d'investissement : maintenance puis forages neufs, budget, cantons prioritaires, coûts unitaires et sources |
+| **Recommandations & simulation** | Obj. 5 | Encadré de recommandation (flash à chaque nouveau calcul, vert si le besoin est déjà couvert) ; montants en milliards, millions ou FCFA selon l'ordre de grandeur ; investissement détaillé au niveau inférieur (région > préfecture > commune > canton) ; simulation d'investissement : maintenance puis forages neufs, budget, cantons prioritaires, coûts unitaires et sources |
 
 Chaque onglet a un bouton **Détails** : contexte, méthode, constats calculés en direct et limites.
 Le bandeau du ministère reste **figé** en haut de l'écran. Le bouton **Filtres** du bandeau (après la langue et le thème)
@@ -47,8 +47,7 @@ les onglets ; un point orange signale un filtre actif. Un maire peut ainsi consu
 Les graphiques utilisent **Highcharts** (anneaux, camemberts, barres) : un clic sur une modalité de la légende la masque,
 et un clic sur un élément (barre, part d'anneau, territoire de la carte) affiche une courte fiche de commentaire chiffré
 (module `notes.py`), placée à côté du graphique sans en cacher les libellés.
-Les cartes restent en Plotly (MapLibre). L'onglet Recommandations produit un **rapport PDF** décrivant le scénario choisi
-(paramètres, résultats, investissement par région, cantons prioritaires, propositions, coûts et sources).
+Les cartes restent en Plotly (MapLibre) et ne peuvent pas être déplacées au-delà des environs du Togo.
 
 > **Licence Highcharts :** gratuite pour un usage personnel, scolaire ou non commercial. Un déploiement officiel par
 > un ministère ou un organisme peut nécessiter une licence (www.highcharts.com/license).
@@ -77,7 +76,7 @@ Les cartes restent en Plotly (MapLibre). L'onglet Recommandations produit un **r
 | Poste d'eau autonome (mini-AEP solaire) | 45 M | Hypothèse | À valider |
 | Remise en service d'un PEA incomplet | 10 M | Hypothèse | À valider |
 | Borne-fontaine (extension réseau TdE) | 2,5 M | Hypothèse | À valider |
-| Protection anti-inondation | 1,5 M | Hypothèse | À valider |
+| Protection contre la pollution par les crues | 1,5 M | Hypothèse | À valider |
 
 Taux de panne des PMH (hypothèse réglable) : **25 %** par défaut, d'après la revue Foster et al. (2019) pour
 l'Afrique subsaharienne ; l'estimation plus ancienne de RWSN (2010) est de 36 %.
@@ -103,7 +102,9 @@ l'Afrique subsaharienne ; l'estimation plus ancienne de RWSN (2010) est de 36 %.
   - profondeurs et débits aberrants écartés ;
   - forages à usage maraîcher ou scolaire non comptés comme points d'eau communautaires.
 - **Inondation :** chaque ouvrage reçoit l'indice de sa cellule de 1 km. Classes par seuils naturels
-  (0,015 / 0,025 / 0,06) : la distribution est bimodale.
+  (faible < 0,015 ≤ modéré < 0,025 ≤ élevé < 0,06 ≤ très élevé) : la distribution est bimodale. Un point d'eau en risque
+  élevé ou très élevé est dit **exposé à la pollution par les crues**.
+- **COSO :** l'unique forage « Salle de réunion » est regroupé avec les centres communautaires.
 
 Le journal complet du traitement est enregistré dans `data/processed/meta.json`.
 
@@ -122,7 +123,7 @@ hydrodecision_togo/
 ├── data.py           # chargement, agrégations, score de priorité, simulation
 ├── charts.py         # graphiques Highcharts (thème clair / sombre)
 ├── maps.py           # cartes Plotly / MapLibre
-├── report.py         # rapport PDF de simulation (reportlab)
+├── report.py         # textes des recommandations et coûts unitaires
 ├── details.py        # contenu des fenêtres « Détails » (FR / EN)
 ├── i18n.py           # traductions
 ├── config.py         # ministère, normes, coûts unitaires, palette

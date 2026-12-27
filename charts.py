@@ -136,8 +136,11 @@ def bar_desserte(agg, theme, lang, height=300):
         return empty(theme, lang)
     o = hbar(d["nom"], d["taux_desserte"], [color_desserte(v, theme) for v in d["taux_desserte"]], theme, lang,
              height, suffix=" %", dec=0, plotline=(100, ""), name=tr("i_desserte", lang), notes=N.territoires(d, lang))
-    o["yAxis"]["max"] = 110
+    o["yAxis"]["max"] = 100            # taux plafonne a 100 % : l'axe s'arrete a 100
+    o["yAxis"]["endOnTick"] = False
     o["yAxis"]["tickInterval"] = 25
+    o["series"][0]["dataLabels"].update({"crop": False, "overflow": "allow"})
+    o["chart"]["marginRight"] = 40
     return o
 
 
@@ -179,12 +182,39 @@ PEA_COULEUR = [("Complet (pompe + réservoir)", K.STATUS["good"]), ("Incomplet :
                ("Non équipé (ni pompe ni réservoir)", K.STATUS["critical"]), ("Non renseigné", "#9aa5ae")]
 
 
-def pie_pea(pts, theme, lang, height=300):
+PEA_ETAT_GROUPE = {"Complet (pompe + réservoir)": "fonct", "Incomplet : réservoir sans pompe": "ko",
+                   "Incomplet : pompe sans réservoir": "ko", "Non équipé (ni pompe ni réservoir)": "ko",
+                   "Non renseigné": "inconnu"}
+
+
+def bar_pea_etat(pts, col, theme, lang, height=300):
+    """Etat de fonctionnement des PEA par territoire : fonctionnels, a remettre en etat, non renseignes."""
+    p = pts[pts["code"] == "PEA"].assign(g=lambda d: d["etat"].astype(str).map(PEA_ETAT_GROUPE))
+    p = p[p[col].notna() & (p[col].astype(str) != "")]
+    if p.empty:
+        return empty(theme, lang)
+    t = p.groupby([p[col].astype(str), "g"]).size().unstack(fill_value=0)
+    for g in ("ko", "fonct", "inconnu"):
+        if g not in t.columns:
+            t[g] = 0
+    t = t.sort_values("ko", ascending=False).head(15)
+    lab = {"ko": tr("pea_ko_s", lang), "fonct": tr("pea_ok_s", lang), "inconnu": tr("pea_nr_s", lang)}
+    coul = {"ko": K.STATUS["critical"], "fonct": K.STATUS["good"], "inconnu": "#9aa5ae"}
+    series = [(lab[g], t[g].values, coul[g]) for g in ("ko", "fonct", "inconnu")]
+    return stacked_bar(t.index, series, theme, lang, height, notes={lab[g]: N.pea_etat(t, g, lang) for g in ("ko", "fonct", "inconnu")})
+
+
+def bar_pea_manque(pts, theme, lang, height=260):
+    """Ce qui manque aux PEA a remettre en etat."""
     p = pts[pts["code"] == "PEA"]["etat"].astype(str).value_counts()
-    items = [(m, c) for m, c in PEA_COULEUR if m in p.index]
-    return donut([mod(m, lang) for m, _ in items], [p[m] for m, _ in items], [c for _, c in items], theme, lang, height,
-                 center_text=f"<b>{fmt(p.sum())}</b><br><span style='font-size:11px'>PEA</span>", unit="PEA",
-                 notes=N.pea(p, [m for m, _ in items], lang))
+    items = [("Incomplet : réservoir sans pompe", "manque_pompe", K.STATUS["warning"]),
+             ("Incomplet : pompe sans réservoir", "manque_res", K.STATUS["serious"]),
+             ("Non équipé (ni pompe ni réservoir)", "manque_tout", K.STATUS["critical"])]
+    vals = [int(p.get(e, 0)) for e, _, _ in items]
+    if not sum(vals):
+        return empty(theme, lang)
+    return hbar([tr(k, lang) for _, k, _ in items], vals, [c for _, _, c in items], theme, lang, height,
+                name="PEA", notes=N.pea_manque(vals, [tr(k, lang) for _, k, _ in items], lang))
 
 
 def pie_organisme(pts, theme, lang, height=300):

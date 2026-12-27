@@ -51,7 +51,8 @@ def empty(theme, lang, height=300):
 
 def map_style(fig, basemap, theme, height, zoom=5.75, center=None):
     styles = {"clair": "carto-positron", "sombre": "carto-darkmatter", "osm": "open-street-map", "aucun": "white-bg"}
-    layout = dict(center=center or CENTER, zoom=zoom)
+    # la carte ne peut pas sortir des environs du Togo
+    layout = dict(center=center or CENTER, zoom=zoom, bounds=dict(west=-1.6, east=3.4, south=5.2, north=11.9))
     if basemap == "sat":
         layout.update(style="white-bg", layers=[dict(
             below="traces", sourcetype="raster", sourceattribution="Esri World Imagery",

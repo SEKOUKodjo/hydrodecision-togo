@@ -229,7 +229,7 @@ COST_NAMES = {
     "PEA": ("Poste d'eau autonome (mini-AEP solaire)", "Stand-alone water post (solar mini-system)"),
     "PEA_REHAB": ("Remise en service d'un PEA incomplet", "Restoring an incomplete stand-alone post"),
     "BF": ("Borne-fontaine (extension réseau TdE)", "Standpipe (TdE network extension)"),
-    "PROTECT": ("Protection anti-inondation d'un ouvrage", "Flood protection of a facility"),
+    "PROTECT": ("Protection d'un ouvrage contre la pollution par les crues", "Protection of a facility against flood pollution"),
     "ENTRETIEN": ("Fonds d'entretien annuel / ouvrage", "Annual maintenance fund / facility"),
 }
 
@@ -254,7 +254,7 @@ def proposals(s, sim, lang, col="region") -> list[str]:
                f"<b>Construire</b> : {n0(s['neufs'])} nouveaux points d'eau, en priorité à {top3}."
                if s["neufs"] else "<b>Construire</b> : aucun nouvel ouvrage nécessaire pour l'objectif fixé.",
                f"<b>{niv} à financer en premier</b> : {regs}.",
-               f"<b>Protéger</b> {n0(ex)} points d'eau exposés aux inondations.",
+               f"<b>Protéger</b> {n0(ex)} points d'eau exposés à la pollution par les crues.",
                f"<b>Entretenir</b> : un plan de maintenance pour chaque ouvrage ({noplan:.0f} % des forages COSO n'en ont pas)."]
     else:
         out = [f"<b>Repair first</b>: {n0(s['rehab'])} facilities to restore."
@@ -262,7 +262,7 @@ def proposals(s, sim, lang, col="region") -> list[str]:
                f"<b>Build</b>: {n0(s['neufs'])} new water points, starting with {top3}."
                if s["neufs"] else "<b>Build</b>: no new facility needed for the target.",
                f"<b>{niv} to fund first</b>: {regs}.",
-               f"<b>Protect</b> {n0(ex)} flood-exposed water points.",
+               f"<b>Protect</b> {n0(ex)} water points exposed to flood pollution.",
                f"<b>Maintain</b>: a maintenance plan for every facility ({noplan:.0f}% of COSO boreholes have none)."]
     if not len(reg):
         out.pop(2)
@@ -329,13 +329,13 @@ def signal_message(p, s, sim, lang, territoire="") -> tuple[str, bool]:
                    f"l'objectif de <b>{p['objectif']} %</b> d'ici <b>{p['horizon']}</b>. "
                    f"Priorité : l'entretien des <b>{n0(n_eau)}</b> points d'eau existants.")
             if s["cout"] > 0:
-                txt += f" Prévoir <b>{money(s['cout'], lang)}</b> pour protéger les ouvrages exposés aux inondations."
+                txt += f" Prévoir <b>{money(s['cout'], lang)}</b> pour protéger les ouvrages exposés à la pollution par les crues."
         else:
             txt = (f"{pre}no new facility or rehabilitation needed: existing capacity already meets the "
                    f"<b>{p['objectif']}%</b> target by <b>{p['horizon']}</b>. "
                    f"Priority: maintaining the <b>{n0(n_eau)}</b> existing water points.")
             if s["cout"] > 0:
-                txt += f" Plan <b>{money(s['cout'], lang)}</b> to protect flood-exposed facilities."
+                txt += f" Plan <b>{money(s['cout'], lang)}</b> to protect facilities exposed to flood pollution."
         return txt, True
     if p["budget"] and s["cout"] == 0:
         first = sim[sim["cout_total"] > 0].sort_values("cout_total").head(1)
