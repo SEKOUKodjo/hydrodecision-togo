@@ -59,32 +59,24 @@ Les cartes restent en Plotly (MapLibre) et ne peuvent pas être déplacées au-d
 
 ## Normes retenues
 
-- **Norme nationale :** 1 équivalent point d'eau (EPE) = **250 habitants**, 20 L/jour/habitant en milieu rural.
-- **Capacité par type d'ouvrage (250 à 500 habitants)**, réglable dans la simulation :
-  pompe à motricité humaine = 250 ; borne-fontaine, PEA, forage solaire, château d'eau = 500 (soit 2 EPE).
-- **Repères internationaux :** OMS/UNICEF (ODD 6.1), point amélioré à 30 min maximum aller-retour ;
-  Sphere, 250 pers./robinet, 500 pers./pompe manuelle, 500 m maximum.
-- **Population :** **estimation au mois près** à partir du RGPH-5 (novembre 2022) et d'une croissance de 2,3 %/an (taux d'accroissement annuel moyen 2010-2022, INSEED, RGPH-5)
-  appliquée au nombre de mois écoulés. Par défaut, le mois en cours : l'estimation se met à jour seule chaque mois.
-  Le panneau Filtres permet de choisir une autre date (de novembre 2022 au mois en cours). La simulation estime
-  la population à la fin de l'année cible.
+- **Accès :** un bâtiment est couvert s'il a un point d'eau potable fonctionnel à **500 m** au plus en ville et
+  **1 km** au plus en zone rurale (repère OMS/UNICEF, ODD 6.1 : point amélioré à 30 min maximum aller-retour).
+- **Capacité des nouveaux ouvrages :** norme nationale de 250 habitants par pompe manuelle et 500 par ouvrage à
+  robinets, convertie en bâtiments (3,3 habitants par bâtiment en moyenne) : **75 bâtiments** par pompe manuelle,
+  **150 bâtiments** par forage solaire.
+- **Population (pour information) :** estimation au mois près à partir du RGPH-5 (novembre 2022) et d'une croissance
+  de 2,3 %/an (taux d'accroissement annuel moyen 2010-2022, INSEED, RGPH-5) ; elle n'entre plus dans le calcul de
+  l'accès ni des priorités.
 
-## Coûts unitaires (FCFA), modifiables dans l'application
+## Coûts unitaires (FCFA) des recommandations
 
-| Ouvrage | Coût | Statut | Source |
+| Ouvrage ou action | Coût | Statut | Source |
 |---|---|---|---|
 | Forage photovoltaïque (construction) | 16,7 M | **Mesuré** | Médiane des contrats réels COSO (Banque mondiale) |
-| Réhabilitation forage solaire + château | 14,2 M | **Mesuré** | Contrats COSO de réhabilitation |
 | Fonds d'entretien annuel / ouvrage | 0,25 M | **Mesuré** | Projet COSO |
 | Forage neuf équipé PMH | 10 M | Hypothèse | À valider (DGEA/DHAB, bordereaux PASSCO, PNDE) |
-| Réhabilitation PMH | 2 M | Hypothèse | À valider |
-| Poste d'eau autonome (mini-AEP solaire) | 45 M | Hypothèse | À valider |
-| Remise en service d'un PEA incomplet | 10 M | Hypothèse | À valider |
-| Borne-fontaine (extension réseau TdE) | 2,5 M | Hypothèse | À valider |
+| Réparation d'un PEA (pompe et/ou réservoir) | 10 M | Hypothèse | À valider |
 | Protection contre la pollution par les crues | 1,5 M | Hypothèse | À valider |
-
-Taux de panne des PMH (hypothèse réglable) : **25 %** par défaut, d'après la revue Foster et al. (2019) pour
-l'Afrique subsaharienne ; l'estimation plus ancienne de RWSN (2010) est de 36 %.
 
 ## Accès à l'eau par bâtiment (`prep_batiments.py`)
 
@@ -130,10 +122,17 @@ Le journal complet du traitement est enregistré dans `data/processed/meta.json`
 
 ## Limites
 
-- Les inventaires PMH et bornes-fontaines **ne contiennent aucun statut de panne** : la fonctionnalité est estimée
-  (état des PEA, taux de panne réglable).
-- Le taux de desserte est **théorique** (capacité normative ÷ population). Le **Grand Lomé** est sous-estimé car les
-  branchements privés TdE ne figurent pas dans les données ; il est exclu par défaut des priorités et de la simulation.
+- Les inventaires PMH et bornes-fontaines **ne contiennent aucun statut de panne** : seules les PEA ont un état ;
+  les pompes manuelles sont comptées comme fonctionnelles.
+- Un bâtiment n'est pas toujours un logement ; la distance est à vol d'oiseau.
+- Le **Grand Lomé** est sous-estimé car les branchements privés TdE ne figurent pas dans les données ; il est exclu
+  par défaut des priorités et des recommandations.
+
+## Documents
+
+- `HydroDecision_Togo_Note_methodologique.docx` : note méthodologique (données, accès par bâtiment, pollution,
+  indice de priorité, recommandations, limites).
+- `HydroDecision_Togo_Dictionnaire_indicateurs.docx` : chaque indicateur clé, sa formule, ses données et son agrégation.
 
 ## Structure
 
