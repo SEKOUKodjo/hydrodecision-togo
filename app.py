@@ -462,7 +462,8 @@ def server(input, output, session):
             pr = pr[pr["pref_key"] == p]
         crit = (pr["classe"] == "Critique").sum()
         return ui.div({"class": "kpis"},
-                      kpi(C.fmt(n["n_bat"]), tr("k_bat", lg), "house", "blue", sub="Google Open Buildings v3"),
+                      kpi(C.fmt(n["n_bat"]), tr("k_bat", lg), "house", "blue",
+                          sub=tr("k_pop_info", lg, y=date_label(*ym(), lg), n=C.fmt(n["pop_ref"]))),
                       kpi(C.fmt(n["n_eau"]), tr("k_points", lg), "faucet-drip", "teal"),
                       kpi(pct(n["taux_couv"], lg), tr("k_couv", lg), "droplet", "sky",
                           sub=f"{tr('k_dist', lg)} : {C.fmt(n['dist_moy'])} m" if lg == "fr" else f"{tr('k_dist', lg)}: {C.fmt(n['dist_moy'])} m"),
@@ -602,7 +603,7 @@ def server(input, output, session):
         cols = [("nom", "c_nom", "")]
         if input.pres_level() != "region":
             cols.append(("region", "c_region", ""))
-        cols += [("n_bat", "c_bat", "int"), ("n_eau", "c_points", "int"), ("taux_couv", "c_couv", "pct"),
+        cols += [("n_bat", "c_bat", "int"), ("pop_ref", "c_pop_info", "int"), ("n_eau", "c_points", "int"), ("taux_couv", "c_couv", "pct"),
                  ("bat_non_couv", "c_bat_nc", "int"), ("dist_moy", "c_dist", "int"), ("bat_par_point", "c_bat_point", "int")]
         return html_table(a, cols, lg, height=300)
 
@@ -673,7 +674,8 @@ def server(input, output, session):
         d = prio().head(60)
         d = d.assign(rang_txt=d["rang"].astype(str))
         return html_table(d, [("rang_txt", "#", ""), ("canton", "c_canton", ""), ("prefecture", "c_pref", ""),
-                              ("region", "c_region", ""), ("n_bat", "c_bat", "int"), ("taux_couv", "c_couv", "pct"),
+                              ("region", "c_region", ""), ("n_bat", "c_bat", "int"), ("pop_ref", "c_pop_info", "int"),
+                              ("taux_couv", "c_couv", "pct"),
                               ("n_exposes", "c_exposes", "int"), ("score", "c_score", "dec1"), ("classe", "c_classe", "")],
                           lg, badge_col="classe", height=380)
 

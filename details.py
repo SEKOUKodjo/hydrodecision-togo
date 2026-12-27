@@ -82,7 +82,10 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                         f"confiance d'au moins 0,70 et surface d'au moins {K.OB_SURFACE_MIN} m² "
                         f"({f0(bm['batiments_retenus'])} sur {f0(bm['batiments_togo'])}).",
                         "<b>Pourquoi les bâtiments :</b> la population se déplace et n'est connue qu'au recensement ; les bâtiments montrent où "
-                        "l'on vit aujourd'hui et permettent de mesurer la distance réelle au point d'eau."]))
+                        "l'on vit aujourd'hui et permettent de mesurer la distance réelle au point d'eau.",
+                        f"<b>Population, pour information :</b> estimation pour {dl} à partir du RGPH-5 (novembre 2022) et d'une croissance de "
+                        f"{K.TAUX_CROISSANCE*100:.1f}".replace(".", ",") + " %/an (INSEED). Elle est affichée à titre indicatif et "
+                        "n'entre plus dans le calcul de l'accès ni des priorités."]))
                     + section("Principaux constats", ul([
                         f"<b>Couverture nationale :</b> {f1(nat['taux_couv'])} % des bâtiments ; <b>{f0(nat['bat_non_couv'])} bâtiments</b> "
                         f"n'ont pas de point d'eau à distance. Distance moyenne : {f0(nat['dist_moy'])} m.",
@@ -115,7 +118,10 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                     f"<b>External source:</b> {bm['source']} ({bm['url']}), licence {bm['licence']}. Buildings kept: confidence of at least "
                     f"0.70 and area of at least {K.OB_SURFACE_MIN} m² ({f0(bm['batiments_retenus'])} of {f0(bm['batiments_togo'])}).",
                     "<b>Why buildings:</b> people move and are only counted at the census; buildings show where people live today and "
-                    "allow the actual distance to a water point to be measured."]))
+                    "allow the actual distance to a water point to be measured.",
+                    f"<b>Population, for information:</b> estimate for {dl} from the RGPH-5 census (November 2022) and "
+                    f"{K.TAUX_CROISSANCE*100:.1f}%/yr growth (INSEED). It is shown for reference only and no longer enters the access or "
+                    "priority calculations."]))
                 + section("Key findings", ul([
                     f"<b>National coverage:</b> {nat['taux_couv']:.1f}% of buildings; <b>{f0(nat['bat_non_couv'])} buildings</b> have no water "
                     f"point within reach. Mean distance: {f0(nat['dist_moy'])} m.",

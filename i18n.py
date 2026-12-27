@@ -77,6 +77,8 @@ T: dict[str, tuple[str, str]] = {
     "k_couv": ("Bâtiments couverts : point d'eau à 500 m en ville, 1 km en zone rurale", "Buildings covered: water point within 500 m (urban), 1 km (rural)"),
     "k_bat_nc": ("Bâtiments sans point d'eau à distance", "Buildings without a water point within reach"),
     "k_dist": ("Distance moyenne au point d'eau fonctionnel", "Mean distance to a functional water point"),
+    "k_pop_info": ("Pour information : {n} habitants estimés ({y})", "For information: {n} estimated inhabitants ({y})"),
+    "c_pop_info": ("Population (info.)", "Population (info)"),
     "k_bat_nc_prio": ("Bâtiments non couverts dans les cantons critiques", "Uncovered buildings in critical cantons"),
     "k_bat_point": ("Bâtiments par point d'eau fonctionnel", "Buildings per functional water point"),
     "couverts": ("Couverts", "Covered"), "non_couverts": ("Non couverts", "Not covered"),
