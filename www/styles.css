@@ -321,3 +321,17 @@ body { margin: 0; }
 .kpi-alert .kpi-val, .kpi-alert .kpi-lab, .kpi-alert .kpi-sub { color: #fff; }
 .kpi-alert .kpi-ico svg { fill: #fff; opacity: .95; }
 [data-theme="dark"] .kpi-alert { background: #8E2A20; }
+
+/* bouton Recommandations et page figee */
+.title-actions { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+.btn-reco { background: var(--primary) !important; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-weight: 600; }
+.btn-reco svg { fill: #fff; width: 15px; height: 15px; margin-left: 0 !important; }
+.reco-bar .sim-main { display: flex; gap: 40px; flex-wrap: wrap; }
+.reco-bar .shiny-input-radiogroup label.control-label { font-weight: 600; }
+.reco-bar .map-note { margin-top: 6px; }
+.tbl-compare td.sel { background: var(--kpi-sky); font-weight: 700; }
+ul.hyp { margin: 4px 0 14px 18px; padding: 0; font-size: 13px; line-height: 1.5; }
+.reco-bar .sim-main .form-group { width: auto; }
+.reco-bar .shiny-options-group label, .reco-bar .radio-inline { font-weight: 500 !important; margin-right: 14px; }
+@media (max-width: 900px) { .reco-bar .sim-main { display: block; } }
+.tbl-compare td:first-child { white-space: nowrap; }

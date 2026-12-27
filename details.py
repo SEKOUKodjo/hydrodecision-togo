@@ -285,34 +285,55 @@ def build(page: str, lang: str, ym: tuple[int, int] | None = None) -> str:
                     f"Critical cantons by region: {rtxt}.",
                     f"Top five cantons: {t5}."])))
 
-    # recommandations
+    # recommandations (figees)
     cr = D.META["cost_ref"]
+    sc = D.RECO["scenarios"]
+    hz = K.RECO_HORIZONS[-1]
+    tot = sc[f"{hz}_total"]
     if fr:
-        return (section("Objectif 5", "<p>Proposer des recommandations ciblées pour la <b>maintenance</b> et la <b>création de nouveaux forages</b>, chiffrées et ordonnées par priorité.</p>")
-                + section("Logique de la simulation", ul([
-                    "<b>1. Population cible :</b> population estimée à la fin de l'année cible × objectif de desserte.",
-                    "<b>2. Maintenance d'abord :</b> remise en service des PMH en panne (taux hypothétique) et des PEA incomplets, dans la limite du besoin du canton. C'est l'option la moins chère par habitant.",
-                    "<b>3. Ouvrages neufs :</b> le besoin restant est couvert par la technologie choisie, selon la capacité de chaque type (250 à 500 habitants).",
-                    "<b>4. Entretien :</b> chaque nouvel ouvrage reçoit un fonds d'entretien initial (250 000 FCFA, référence COSO).",
-                    "<b>5. Protection :</b> en option, les ouvrages exposés à la pollution par les crues sont protégés (surélévation, dalle, drainage).",
-                    "<b>6. Budget :</b> les cantons sont financés dans l'ordre du score de priorité jusqu'à épuisement du budget."]))
+        return (section("Objectif 5", "<p>Proposer des recommandations ciblées pour la <b>maintenance</b> et la <b>création de nouveaux "
+                        "points d'eau</b>, chiffrées et ordonnées par priorité. Les résultats sont <b>calculés à l'avance</b> pour trois budgets "
+                        "(10, 30 et 50 milliards FCFA) et le besoin total, aux échéances 2028 et 2030.</p>")
+                + section("Méthode", ul([
+                    "<b>Ordre :</b> cantons traités selon le score de priorité (poids par défaut, Grand Lomé exclu). Des cantons qui partagent "
+                    "un même contour sur la carte sont traités ensemble.",
+                    "<b>1. Réparer :</b> les PEA à remettre en état (pompe et/ou réservoir manquant) ; les bâtiments situés dans leur rayon deviennent couverts.",
+                    f"<b>2. Construire :</b> les bâtiments encore non couverts sont regroupés en zones carrées inscrites dans le rayon d'accès "
+                    f"({K.RAYON_URBAIN} m en ville, {f0(K.RAYON_RURAL)} m en zone rurale) ; forages solaires en ville ou à partir de "
+                    f"{K.SEUIL_PV} bâtiments, sinon pompes manuelles ({K.CAP_BAT['PV']} ou {K.CAP_BAT['PMH']} bâtiments par ouvrage).",
+                    "<b>3. Protéger :</b> les points d'eau exposés à la pollution par les crues.",
+                    "<b>4. Entretenir :</b> un fonds d'entretien annuel par nouvel ouvrage jusqu'à l'échéance.",
+                    "<b>Budget :</b> un canton est financé en entier ou pas du tout ; un canton trop cher pour le reliquat est sauté.",
+                    "<b>Croissance :</b> le nombre de bâtiments augmente de 2,3 % par an jusqu'à l'échéance."]))
+                + section("Principaux constats", ul([
+                    f"<b>Besoin total d'ici {hz} :</b> {f1(tot['cout'] / 1e9)} milliards FCFA pour passer de {f1(tot['couv_avant'])} % à "
+                    f"{f1(tot['couv_apres'])} % de bâtiments couverts (hors Grand Lomé ; le reste est de l'habitat isolé).",
+                    f"Avec 30 milliards FCFA d'ici {hz} : {f1(sc[f'{hz}_30']['couv_apres'])} % de bâtiments couverts, {sc[f'{hz}_30']['n_cantons']} cantons traités."]))
                 + section("Sources des coûts", ul([
                     f"<b>Mesurés :</b> contrats réels du projet COSO ({cr['coso_n']} contrats ; médiane construction {f1(cr['coso_construction_median']/1e6)} M FCFA, "
-                    f"réhabilitation {f1(cr['coso_rehab_median']/1e6)} M FCFA, fonds d'entretien {f0(cr['coso_entretien'])} FCFA).",
-                    "<b>Hypothèses :</b> PMH, PEA, bornes-fontaines, réhabilitations et protections. Aucun bordereau de prix officiel n'est publié en données ouvertes ; "
-                    "ces valeurs sont modifiables dans les paramètres et doivent être validées avec la DGEA/DHAB ou les bordereaux des projets (PASSCO, PNDE).",
-                    "<b>Taux de panne des PMH :</b> environ 25 % en Afrique subsaharienne (Foster et al., 2019) ; 36 % selon RWSN (2010), estimation plus ancienne."])))
-    return (section("Objective 5", "<p>Propose targeted, costed and prioritised recommendations for <b>maintenance</b> and <b>new boreholes</b>.</p>")
-            + section("Simulation logic", ul([
-                "<b>1. Target population:</b> population estimated at the end of the target year × coverage target.",
-                "<b>2. Maintenance first:</b> restore broken handpumps (assumed rate) and incomplete stand-alone posts, up to the canton's need. This is the cheapest option per person.",
-                "<b>3. New facilities:</b> the remaining need is covered by the chosen technology, based on each type's capacity (250 to 500 people).",
-                "<b>4. Upkeep:</b> each new facility receives an initial maintenance fund (FCFA 250,000, COSO reference).",
-                "<b>5. Protection:</b> optionally, facilities exposed to flood pollution are protected (raised wellhead, apron, drainage).",
-                "<b>6. Budget:</b> cantons are funded in priority-score order until the budget runs out."]))
+                    f"fonds d'entretien {f0(cr['coso_entretien'])} FCFA par an).",
+                    "<b>Hypothèses :</b> PMH, réparation de PEA et protection. Aucun bordereau de prix officiel n'est publié en données ouvertes ; "
+                    "ces valeurs doivent être validées avec la DGEA/DHAB ou les bordereaux des projets (PASSCO, PNDE)."])))
+    return (section("Objective 5", "<p>Propose targeted, costed and prioritised recommendations for <b>maintenance</b> and <b>new water "
+                    "points</b>. Results are <b>computed in advance</b> for three budgets (FCFA 10, 30 and 50 billion) and the full need, "
+                    "for 2028 and 2030.</p>")
+            + section("Method", ul([
+                "<b>Order:</b> cantons handled by priority score (default weights, Greater Lomé excluded). Cantons sharing one boundary "
+                "on the map are handled together.",
+                "<b>1. Repair:</b> stand-alone posts to restore (missing pump and/or tank); buildings within their reach become covered.",
+                f"<b>2. Build:</b> still-uncovered buildings are grouped into square zones inscribed in the access radius ({K.RAYON_URBAIN} m "
+                f"in towns, {f0(K.RAYON_RURAL)} m in rural areas); solar boreholes in towns or from {K.SEUIL_PV} buildings, otherwise "
+                f"handpumps ({K.CAP_BAT['PV']} or {K.CAP_BAT['PMH']} buildings per facility).",
+                "<b>3. Protect:</b> water points exposed to flood pollution.",
+                "<b>4. Maintain:</b> an annual maintenance fund per new facility up to the target year.",
+                "<b>Budget:</b> a canton is funded in full or not at all; a canton too costly for the remaining budget is skipped.",
+                "<b>Growth:</b> the number of buildings rises by 2.3% a year up to the target year."]))
+            + section("Key findings", ul([
+                f"<b>Full need by {hz}:</b> FCFA {tot['cout'] / 1e9:.1f} billion to go from {tot['couv_avant']:.1f}% to "
+                f"{tot['couv_apres']:.1f}% of buildings covered (excluding Greater Lomé; the rest is scattered housing).",
+                f"With FCFA 30 billion by {hz}: {sc[f'{hz}_30']['couv_apres']:.1f}% of buildings covered, {sc[f'{hz}_30']['n_cantons']} cantons."]))
             + section("Cost sources", ul([
                 f"<b>Measured:</b> actual COSO contracts ({cr['coso_n']} contracts; median construction FCFA {cr['coso_construction_median']/1e6:.1f} M, "
-                f"rehabilitation FCFA {cr['coso_rehab_median']/1e6:.1f} M, maintenance fund FCFA {f0(cr['coso_entretien'])}).",
-                "<b>Assumptions:</b> handpumps, stand-alone posts, standpipes, rehabilitation and protection. No official price schedule is published as open data; "
-                "values are editable in the parameters and should be validated with the water directorate or project schedules (PASSCO, PNDE).",
-                "<b>Handpump breakdown rate:</b> about 25% in sub-Saharan Africa (Foster et al., 2019); 36% per RWSN (2010), an older estimate."])))
+                f"maintenance fund FCFA {f0(cr['coso_entretien'])} a year).",
+                "<b>Assumptions:</b> handpumps, stand-alone post repair and protection. No official price schedule is published as open data; "
+                "values should be validated with the water directorate or project schedules (PASSCO, PNDE)."])))

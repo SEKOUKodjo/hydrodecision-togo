@@ -48,6 +48,17 @@ RAYON_RURAL = 1000       # m : idem en zone rurale
 URB_DENSITE = 300        # batiments par km2 pour qu'une cellule de 1 km2 soit dense
 URB_TAILLE = 3000        # batiments minimum d'une agglomeration de cellules denses contigues
 
+# Recommandations figees (prep_recommandations.py)
+RECO_BUDGETS = [10e9, 30e9, 50e9]   # FCFA ; None = besoin total
+RECO_HORIZONS = [2028, 2030]
+RECO_ANNEE_DEPART = 2026            # annee de reference des recommandations
+OB_ANNEE_IMAGES = 2023.4            # date moyenne des images Open Buildings v3 (mai 2023)
+# batiments servis par un nouvel ouvrage : norme de 250 habitants (PMH) ou 500 (forage solaire) convertie avec
+# la moyenne nationale de 3,3 habitants par batiment (8,9 M d'habitants estimes / 2,7 M de batiments)
+CAP_BAT = {"PMH": 75, "PV": 150}
+SEUIL_PV = 100                      # zone de 100 batiments non couverts ou plus : forage solaire, sinon PMH
+SEUIL_ISOLE = 10                    # moins de 10 batiments non couverts dans la zone : habitat isole
+
 # ---------------------------------------------------------------------------
 # Couts unitaires (FCFA) - "mesure" = issu des contrats reels du projet COSO
 # ---------------------------------------------------------------------------

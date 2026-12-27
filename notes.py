@@ -354,3 +354,27 @@ def cout_territoire(f: pd.DataFrame, col, terr, seg_col, seg_lab, lang):
                                        f"{n0(s['gain'].sum())} habitants gagnés.")
     return (f"{terr} · {seg_lab}", f"{money(seg, lang)} of {money(tot, lang)} in total: {n0(s['n_neufs'].sum())} new "
                                    f"water points, {n0(s['n_rehab'].sum())} repairs, {n0(s['gain'].sum())} people gained.")
+
+
+# ---------------------------------------------------------------------------
+# Recommandations figees
+# ---------------------------------------------------------------------------
+def reco_parts(sc: dict, keys, lang):
+    tot = sc["cout"] or 1
+    txt = {
+        "rehab": (f"réparer {n0(sc['rehab'])} PEA (pompe ou réservoir manquant)", f"repair {n0(sc['rehab'])} stand-alone posts (missing pump or tank)"),
+        "neufs": (f"construire {n0(sc['neufs_pv'])} forages solaires et {n0(sc['neufs_pmh'])} pompes manuelles",
+                  f"build {n0(sc['neufs_pv'])} solar boreholes and {n0(sc['neufs_pmh'])} handpumps"),
+        "entretien": ("fonds d'entretien annuel des nouveaux ouvrages jusqu'à l'échéance", "annual maintenance fund for new facilities up to the target year"),
+        "protect": (f"protéger {n0(sc['protect'])} points d'eau exposés à la pollution par les crues",
+                    f"protect {n0(sc['protect'])} water points exposed to flood pollution"),
+    }
+    lab = {"rehab": ("Réparations", "Repairs"), "neufs": ("Nouveaux ouvrages", "New facilities"),
+           "entretien": ("Entretien", "Maintenance"), "protect": ("Protection contre la pollution", "Pollution protection")}
+    out = []
+    for k in keys:
+        v = sc[f"cout_{k}"]
+        out.append((lab[k][0 if fr(lang) else 1],
+                    f"{money(v, lang)} ({pc(v / tot * 100, lang)} du total) : {txt[k][0]}." if fr(lang)
+                    else f"{money(v, lang)} ({pc(v / tot * 100, lang)} of total): {txt[k][1]}."))
+    return out

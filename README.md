@@ -23,6 +23,7 @@ Pour régénérer les données traitées à partir des fichiers bruts (`data/raw
 ```bash
 python data_prep.py
 python prep_batiments.py
+python prep_recommandations.py
 ```
 
 `prep_batiments.py` télécharge au premier lancement les bâtiments **Google Open Buildings v3** qui couvrent le Togo
@@ -41,7 +42,7 @@ proposé par défaut : variable d'environnement `HYDRO_FOND=clair|sombre|sat|osm
 | **Couverture des bâtiments** | Obj. 3 | Part des bâtiments couverts, bâtiments non couverts, distance moyenne au point d'eau, bâtiments par point d'eau ; région, préfecture, commune ou canton |
 | **Inondation et pollution** | Obj. 4 | Grille de risque d'inondation (FRI, 1 km) croisée avec les ouvrages : l'inondation est traitée comme un **facteur de pollution des points d'eau** ; points d'eau exposés à la pollution par région |
 | **Priorités territoriales** | Régions et cantons prioritaires | Score de priorité pondérable (5 critères), carte et classement des cantons |
-| **Recommandations & simulation** | Obj. 5 | Encadré de recommandation (flash à chaque nouveau calcul, vert si le besoin est déjà couvert) ; montants en milliards, millions ou FCFA selon l'ordre de grandeur ; investissement détaillé au niveau inférieur (région > préfecture > commune > canton) ; simulation d'investissement : maintenance puis forages neufs, budget, cantons prioritaires, coûts unitaires et sources |
+| **Recommandations** | Obj. 5 | Page **figée**, calculée à l'avance : 3 budgets (10, 30, 50 milliards FCFA) et le besoin total, échéances 2028 et 2030 ; réparer les PEA, construire forages solaires et pompes manuelles là où les bâtiments ne sont pas couverts, protéger contre la pollution par les crues, entretenir ; comparaison des scénarios, cantons à traiter, hypothèses et coûts. Un bouton « Recommandations » y mène depuis chaque onglet |
 
 Chaque onglet a un bouton **Détails** : contexte, méthode, constats calculés en direct et limites.
 Le bandeau du ministère reste **figé** en haut de l'écran. Le bouton **Filtres** du bandeau (après la langue et le thème)
@@ -148,6 +149,7 @@ hydrodecision_togo/
 ├── config.py         # ministère, normes, coûts unitaires, palette
 ├── data_prep.py      # pipeline de traitement (données brutes -> parquet)
 ├── prep_batiments.py # accès par bâtiment (Google Open Buildings v3)
+├── prep_recommandations.py # recommandations figées (scénarios de budget et d'échéance)
 ├── data/raw/         # données sources (inventaires, RGPH, COSO, grille FRI, limites)
 ├── data/processed/   # données prêtes pour l'application
 └── www/              # styles.css, app.js, plotly.min.js, hc/ (Highcharts), logos
@@ -180,7 +182,7 @@ rsconnect add --account <compte> --name <compte> --token <TOKEN> --secret <SECRE
 **3. Déployer** depuis le dossier du projet (remplacez `<compte>` par votre nom de compte) :
 
 ```bash
-rsconnect deploy shiny . --name <compte> --title hydrodecision-togo --exclude "data/raw/**" --exclude "data_prep.py" --exclude "prep_batiments.py" --exclude "requirements-prep.txt" --exclude "README.md"
+rsconnect deploy shiny . --name <compte> --title hydrodecision-togo --exclude "data/raw/**" --exclude "data_prep.py" --exclude "prep_batiments.py" --exclude "prep_recommandations.py" --exclude "requirements-prep.txt" --exclude "README.md"
 ```
 
 L'application est alors en ligne à l'adresse `https://<compte>.shinyapps.io/hydrodecision-togo/`.

@@ -118,6 +118,10 @@ def agr(d, keys):
                                dist_sum=("dist", "sum"), **{c: (c, "sum") for c, _, _ in CLASSES}).reset_index()
 
 
+# fichier par batiment (non versionne) pour le calcul des recommandations
+b["x"], b["y"] = x.astype("float32"), y.astype("float32")
+b[["x", "y", "urbain", "dist", "couvert", "cid"]].astype({"cid": "category"}).to_parquet(RAW / "batiments_calcules.parquet", index=False)
+
 COLS = ["n_bat", "n_bat_urb", "n_bat_couv", "dist_sum"] + [c for c, _, _ in CLASSES]
 bc = agr(b[b["dans_canton"]], ["cid"]).assign(bat_estime=False)
 bh = agr(b[~b["dans_canton"]], ["pref_key"]).set_index("pref_key")
@@ -155,6 +159,27 @@ if len(reste):
             bc.loc[c, "bat_estime"] = True
     bc = bc.reset_index()
     print("cantons partages avec un contour voisin :", len(hote), dict(hote))
+    HOTES = {h: [h] + list(inv) for h, inv in hote.groupby(hote).groups.items()}
+else:
+    HOTES = {}
+
+SANS_PAR_PREF = sans.groupby("pref_key")["cid"].apply(list).to_dict()
+# Unites de traitement pour les recommandations : un contour = une unite ; un contour partage (hote + invites)
+# ou les contours sans canton d'une prefecture (repartis entre ses cantons sans contour) forment une unite commune.
+unite_de, membres = {}, {}
+for c in np.unique(b["cid"]):
+    pk = c.split("|")[0]
+    if c in HOTES:
+        unite_de[c] = "G:" + c
+        membres["G:" + c] = HOTES[c]
+    elif c in set(cant["cid"]):
+        unite_de[c] = c
+        membres[c] = [c]
+    elif pk in SANS_PAR_PREF:
+        unite_de[c] = "S:" + pk
+        membres["S:" + pk] = SANS_PAR_PREF[pk]
+json.dump({"unite_de": unite_de, "membres": membres}, open(OUT / "batiments_unites.json", "w", encoding="utf-8"),
+          ensure_ascii=False)
 bc.to_parquet(OUT / "batiments_canton.parquet", index=False)
 bh[~bh.index.isin(sans["pref_key"])].reset_index().to_parquet(OUT / "batiments_hors.parquet", index=False)
 

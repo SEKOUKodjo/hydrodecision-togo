@@ -72,6 +72,10 @@ def card(title_key, *body, cls="", tools=None):
     return ui.div({"class": f"panel {cls}"}, head, *body)
 
 
+def ul_html(items):
+    return "<ul class='hyp'>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
+
+
 def kpi(value, label, icon, tone="blue", sub=None):
     return ui.div({"class": f"kpi kpi-{tone}"},
                   ui.div({"class": "kpi-txt"}, ui.div({"class": "kpi-val"}, value),
@@ -204,38 +208,24 @@ page_priorites = ui.nav_panel("priorites", ui.div(
     ui.div({"class": "col-map"}, card("g_carte_prio", ui.output_ui("prio_map"), tools=basemap_radio("bm_prio"), cls="map-card")),
 ), card("g_table_prio", ui.output_ui("prio_table")), value="priorites")
 
-cost_inputs = [ui.input_numeric(f"cost_{k}", ui.span(report.COST_NAMES[k][0]), v[0], min=0, step=100_000)
-               for k, v in K.COUTS.items()]
+RECO_BUDGETS = {str(int(b / 1e9)): f"{int(b / 1e9)} milliards FCFA" for b in K.RECO_BUDGETS} | {"total": "Besoin total"}
 page_reco = ui.nav_panel(
     "reco",
-    ui.div({"class": "panel sim-bar"},
+    ui.div({"class": "panel sim-bar reco-bar"},
            ui.div({"class": "sim-main"},
-                  ui.input_slider("sim_horizon", L("p_horizon"), D.mois_courant()[0], D.mois_courant()[0] + 10,
-                                  max(2030, D.mois_courant()[0]), step=1, sep=""),
-                  ui.input_slider("sim_objectif", L("p_objectif"), 50, 100, 100, step=5),
-                  ui.input_select("sim_techno", L("p_techno"), {"mix": tr("tech_mix", "fr"), "pmh": tr("tech_pmh", "fr"),
-                                                               "pv": tr("tech_pv", "fr"), "pea": tr("tech_pea", "fr")}),
-                  ui.input_numeric("sim_budget", L("p_budget"), 0, min=0, step=100)),
-           ui.tags.details({"class": "adv"}, ui.tags.summary(icon_svg("sliders"), L("p_avances")),
-                           ui.div({"class": "sim-adv"},
-                                  ui.input_slider("sim_cap_pmh", L("p_cap_pmh"), K.CAP_MIN, K.CAP_MAX, K.CAPACITE_DEFAUT["PMH"], step=25),
-                                  ui.input_slider("sim_cap_bf", L("p_cap_bf"), K.CAP_MIN, K.CAP_MAX, K.CAPACITE_DEFAUT["BF"], step=25),
-                                  ui.input_slider("sim_cap_pea", L("p_cap_pea"), K.CAP_MIN, K.CAP_MAX, K.CAPACITE_DEFAUT["PEA"], step=25),
-                                  ui.input_slider("sim_panne", L("p_panne"), 10, 65, K.TAUX_PANNE_DEFAUT, step=5),
-                                  ui.div(ui.input_checkbox("sim_protect", L("p_protect"), True),
-                                         ui.input_checkbox("sim_excl_lome", L("p_excl_lome"), True))),
-                           ui.div({"class": "sim-costs"}, *cost_inputs))),
+                  ui.input_radio_buttons("reco_budget", L("r_budget"), RECO_BUDGETS, selected="30", inline=True),
+                  ui.input_radio_buttons("reco_horizon", L("r_horizon"), {str(h): str(h) for h in K.RECO_HORIZONS},
+                                         selected=str(K.RECO_HORIZONS[-1]), inline=True)),
+           ui.div({"class": "map-note"}, L("r_note"))),
     ui.div({"class": "signal", "id": "signal"},
            ui.div({"class": "signal-ic"}, icon_svg("bell")),
            ui.div({"class": "signal-body"}, ui.div({"class": "signal-tag"}, L("signal_tag")), ui.output_ui("reco_signal"))),
-    ui.output_ui("reco_note"),
     ui.output_ui("reco_kpis"),
-    ui.div({"class": "grid-2"}, card("g_invest_pie", ui.output_ui("reco_pie")),
-           ui.div({"class": "panel"}, ui.div({"class": "card-head"}, ui.h3(ui.output_text("reco_region_title", inline=True))),
-                  ui.output_ui("reco_region"))),
+    card("r_comparaison", ui.output_ui("reco_compare")),
+    ui.div({"class": "grid-2"}, card("g_invest_pie", ui.output_ui("reco_pie")), card("r_par_region", ui.output_ui("reco_region"))),
     card("g_propositions", ui.output_ui("reco_props")),
     card("g_plan", ui.output_ui("reco_plan")),
-    ui.tags.details({"class": "panel adv-costs"}, ui.tags.summary(L("tout_voir")), ui.output_ui("reco_costs")),
+    ui.tags.details({"class": "panel adv-costs"}, ui.tags.summary(L("r_hyp")), ui.output_ui("reco_costs")),
     value="reco")
 
 sidebar = ui.tags.aside(
@@ -293,8 +283,11 @@ app_ui = ui.page_fluid(
                                 ui.div(ui.h1(L("t_accueil"), id="page-title"),
                                        ui.div({"class": "subtitle"}, ui.span(K.MINISTERE["fr"], {"data-min": "1"}),
                                               f" ({K.MINISTERE_SIGLE})" if K.MINISTERE_SIGLE else "", ui.output_ui("filter_chip", inline=True))),
-                                ui.input_action_button("btn_details", L("details"), icon=icon_svg("circle-info"),
-                                                       class_="btn-details")),
+                                ui.div({"class": "title-actions"},
+                                       ui.tags.button({"type": "button", "id": "btn-reco", "class": "btn btn-details btn-reco"},
+                                                      icon_svg("lightbulb"), L("btn_reco")),
+                                       ui.input_action_button("btn_details", L("details"), icon=icon_svg("circle-info"),
+                                                              class_="btn-details"))),
                          ui.navset_hidden(page_accueil, page_parc, page_pression, page_inondation, page_priorites, page_reco,
                                           id="pages"),
                          ui.div({"class": "foot"}, L("src_note", "small"))))),
@@ -373,8 +366,9 @@ def server(input, output, session):
         ui.update_select("pres_indic", choices={"taux_couv": tr("i_couv", lg), "dist_moy": tr("i_dist", lg),
                                                 "bat_par_point": tr("i_bat_point", lg), "bat_non_couv": tr("i_bat_nc", lg)},
                          selected=input.pres_indic())
-        ui.update_select("sim_techno", choices={k: tr(f"tech_{k}", lg) for k in ("mix", "pmh", "pv", "pea")},
-                         selected=input.sim_techno())
+        ui.update_radio_buttons("reco_budget", choices={str(int(b / 1e9)): (f"{int(b / 1e9)} milliards FCFA" if lg == "fr"
+                                                                              else f"FCFA {int(b / 1e9)} billion") for b in K.RECO_BUDGETS}
+                                | {"total": tr("r_total", lg)}, selected=input.reco_budget(), inline=True)
         ui.update_select("f_region", choices={"": tr("f_toutes", lg), **{r: r for r in D.REGIONS}}, selected=input.f_region())
         ui.update_select("f_date", choices=date_choices(lg), selected=input.f_date())
         ui.update_select("f_com", choices={"": tr("f_toutes", lg),
@@ -688,73 +682,107 @@ def server(input, output, session):
                                  scale="prio", region=r, pref=p, commune=com(), cmin=0, cmax=100, hover_fmt=":.0f",
                                  note="priorite"))
 
-    # ------------------------------------------------------------- RECOMMANDATIONS
-    def couts():
-        return {k: (input[f"cost_{k}"]() or v[0]) for k, v in K.COUTS.items()}
+    # ------------------------------------------------------------- RECOMMANDATIONS (figees)
+    def scen_key():
+        return f"{input.reco_horizon()}_{input.reco_budget()}"
 
-    def sim_params():
-        return dict(horizon=input.sim_horizon(), objectif=input.sim_objectif(), cap_pmh=input.sim_cap_pmh(),
-                    cap_bf=input.sim_cap_bf(), cap_pea=input.sim_cap_pea(), panne=input.sim_panne(),
-                    techno=input.sim_techno(), budget=(input.sim_budget() or 0) * 1e6, protect=input.sim_protect(),
-                    excl_lome=input.sim_excl_lome(), couts=couts())
+    def scen():
+        return D.RECO["scenarios"][scen_key()]
 
-    @reactive.calc
-    def sim():
-        r, p = flt()
-        pr = PRIO(D.DEFAULT_WEIGHTS, input.sim_excl_lome(), r, p)
-        return D.simulate(sim_params(), pr)
-
-    @render.ui
-    def reco_kpis():
-        lg = lang.get()
-        s = D.sim_summary(sim())
-        eur = money(s["cout"] / K.PARITE_EUR, lg).replace("FCFA", "€" if lg == "fr" else "EUR")
-        return ui.div({"class": "kpis kpis-row"},
-                      kpi(money(s["cout"], lg), tr("k_invest", lg), "coins", "blue", sub=eur),
-                      kpi(C.fmt(s["rehab"]), tr("k_rehab", lg), "screwdriver-wrench", "teal"),
-                      kpi(C.fmt(s["neufs"]), tr("k_nouveaux", lg), "faucet-drip", "sky"),
-                      kpi(C.fmt(s["gain"]), tr("k_gain", lg), "users", "orange", sub=f"{s['n_cantons']} cantons"),
-                      kpi(pct(s["taux_apres"], lg, 0), tr("k_apres", lg), "droplet", "green",
-                          sub=f"{tr('k_avant', lg)} : {pct(s['taux_avant'], lg, 0)}"))
+    def budget_txt(b, lg):
+        return tr("r_total", lg) if b is None else money(b, lg)
 
     @render.ui
     def reco_signal():
-        lg = lang.get()
-        d = sim()
-        txt, ok = report.signal_message(sim_params(), D.sim_summary(d), d, lg, territoire(lg))
-        txt = txt[0].upper() + txt[1:] if txt and txt[0] != "<" else txt
-        return ui.TagList(ui.HTML(txt), ui.tags.script(
-            f"document.getElementById('signal').classList.toggle('ok', {str(ok).lower()});"))
+        lg = lang.get(); sc = scen(); h = input.reco_horizon()
+        tot = D.RECO["scenarios"][f"{h}_total"]
+        cant = D.RECO_CANTONS
+        top = cant[(cant["horizon"] == int(h)) & cant["cid"].isin(sc["cantons"][:3])].set_index("cid").reindex(sc["cantons"][:3])["canton"]
+        tete = ", ".join(top.dropna())
+        if lg == "fr":
+            debut = (f"Avec <b>{budget_txt(sc['budget'], lg)}</b> d'ici <b>{h}</b>" if sc["budget"] is not None else
+                     f"Pour couvrir les bâtiments d'ici <b>{h}</b>, il faut <b>{money(sc['cout'], lg)}</b>")
+            txt = (f"{debut} : réparer <b>{C.fmt(sc['rehab'])}</b> PEA, construire "
+                   f"<b>{C.fmt(sc['neufs_pv'])}</b> forages solaires et <b>{C.fmt(sc['neufs_pmh'])}</b> pompes manuelles dans "
+                   f"<b>{sc['n_cantons']}</b> cantons, en commençant par {tete}. La part des bâtiments couverts passe de "
+                   f"<b>{pct(sc['couv_avant'], lg, 0)}</b> à <b>{pct(sc['couv_apres'], lg, 0)}</b> (hors Grand Lomé).")
+            if sc["budget"] is not None:
+                txt += f" Besoin total pour tout couvrir : {money(tot['cout'], lg)}."
+        else:
+            debut = (f"With <b>{budget_txt(sc['budget'], lg)}</b> by <b>{h}</b>" if sc["budget"] is not None else
+                     f"Covering buildings by <b>{h}</b> takes <b>{money(sc['cout'], lg)}</b>")
+            txt = (f"{debut}: repair <b>{C.fmt(sc['rehab'])}</b> stand-alone posts, build "
+                   f"<b>{C.fmt(sc['neufs_pv'])}</b> solar boreholes and <b>{C.fmt(sc['neufs_pmh'])}</b> handpumps in "
+                   f"<b>{sc['n_cantons']}</b> cantons, starting with {tete}. The share of covered buildings rises from "
+                   f"<b>{pct(sc['couv_avant'], lg, 0)}</b> to <b>{pct(sc['couv_apres'], lg, 0)}</b> (excluding Greater Lomé).")
+            if sc["budget"] is not None:
+                txt += f" Full need to cover everyone: {money(tot['cout'], lg)}."
+        return ui.HTML(txt)
 
     @render.ui
-    def reco_note():
-        lg = lang.get()
-        if not cible_lome():
-            return None
-        return ui.div({"class": "note-lome"}, icon_svg("circle-info"), ui.span(
-            "Le Grand Lomé est surtout desservi par des branchements TdE absents des données : montant à interpréter "
-            "avec prudence." if lg == "fr" else
-            "Greater Lomé is mainly served by TdE connections missing from the data: interpret this amount with caution."))
+    def reco_kpis():
+        lg = lang.get(); sc = scen()
+        eur = money(sc["cout"] / K.PARITE_EUR, lg).replace("FCFA", "€" if lg == "fr" else "EUR")
+        return ui.div({"class": "kpis kpis-row"},
+                      kpi(money(sc["cout"], lg), tr("k_invest", lg), "coins", "blue", sub=eur),
+                      kpi(C.fmt(sc["rehab"]), tr("k_rehab", lg), "screwdriver-wrench", "teal"),
+                      kpi(C.fmt(sc["neufs_pv"] + sc["neufs_pmh"]), tr("k_nouveaux", lg), "faucet-drip", "sky",
+                          sub=f"{C.fmt(sc['neufs_pv'])} {tr('r_pv', lg)} · {C.fmt(sc['neufs_pmh'])} {tr('r_pmh', lg)}"),
+                      kpi(C.fmt(sc["gain"]), tr("k_gain", lg), "house", "orange", sub=f"{sc['n_cantons']} cantons"),
+                      kpi(pct(sc["couv_apres"], lg, 0), tr("k_apres", lg), "droplet", "green",
+                          sub=f"{tr('k_avant', lg)} : {pct(sc['couv_avant'], lg, 0)}"))
 
-    @render.text
-    def reco_region_title():
-        lg = lang.get()
-        niv = NIVEAU_LABEL[niveau_inf()][0 if lg == "fr" else 1].lower()
-        return f"Investissement par {niv}" if lg == "fr" else f"Investment by {niv}"
+    @render.ui
+    def reco_compare():
+        lg = lang.get(); cur = scen_key()
+        hs = [str(h) for h in K.RECO_HORIZONS]
+        bs = [str(int(b / 1e9)) for b in K.RECO_BUDGETS] + ["total"]
+        th = (f"<th>{tr('r_budget', lg)}</th>" + "".join(
+            f"<th class='num'>{h} · {x}</th>" for h in hs for x in
+            ((tr('k_apres', lg).split(' ')[0] + ' %') if False else ("Couverture" if lg == "fr" else "Coverage"),
+             "Ouvrages neufs" if lg == "fr" else "New facilities", "Cantons", "Coût" if lg == "fr" else "Cost")))
+        rows = []
+        for b in bs:
+            cells = []
+            for h in hs:
+                sc = D.RECO["scenarios"][f"{h}_{b}"]
+                sel = " class='num sel'" if f"{h}_{b}" == cur else " class='num'"
+                cells += [f"<td{sel}>{pct(sc['couv_apres'], lg, 0)}</td>", f"<td{sel}>{C.fmt(sc['neufs_pv'] + sc['neufs_pmh'])}</td>",
+                          f"<td{sel}>{sc['n_cantons']}</td>", f"<td{sel}>{money(sc['cout'], lg)}</td>"]
+            lab = tr("r_total", lg) if b == "total" else (f"{b} milliards FCFA" if lg == "fr" else f"FCFA {b} billion")
+            rows.append(f"<tr><td><b>{lab}</b></td>{''.join(cells)}</tr>")
+        return ui.HTML(f"<div class='tbl-wrap'><table class='tbl tbl-compare'><thead><tr>{th}</tr></thead>"
+                       f"<tbody>{''.join(rows)}</tbody></table></div>")
 
     @render.ui
     def reco_pie():
-        return hc(C.pie_invest(sim(), theme.get(), lang.get(), height=300), lang.get())
+        return hc(C.pie_reco(scen(), theme.get(), lang.get(), height=300), lang.get())
 
     @render.ui
     def reco_region():
-        return hc(C.bar_cout(sim(), niveau_inf(), theme.get(), lang.get(), height=300), lang.get())
+        return hc(C.bar_reco_region(scen(), theme.get(), lang.get(), height=300), lang.get())
 
     @render.ui
     def reco_props():
-        lg = lang.get()
-        d = sim()
-        items = report.proposals(D.sim_summary(d), d, lg, niveau_inf())
+        lg = lang.get(); sc = scen()
+        noplan = (~D.COSO["plan_maintenance"]).mean() * 100
+        regs = ", ".join(list(sc["par_region"])[:3])
+        if lg == "fr":
+            items = [f"<b>Réparer d'abord</b> : {C.fmt(sc['rehab'])} PEA auxquels il manque la pompe ou le réservoir.",
+                     f"<b>Construire</b> : {C.fmt(sc['neufs_pv'])} forages solaires là où les bâtiments non couverts sont nombreux, "
+                     f"{C.fmt(sc['neufs_pmh'])} pompes manuelles dans les petits villages.",
+                     f"<b>Régions à financer en premier</b> : {regs}.",
+                     f"<b>Protéger</b> {C.fmt(sc['protect'])} points d'eau exposés à la pollution par les crues (tête de forage surélevée, "
+                     "dalle, drainage, contrôle de l'eau après chaque crue).",
+                     f"<b>Entretenir</b> : un plan et un fonds d'entretien pour chaque ouvrage ({noplan:.0f} % des forages COSO n'ont pas de plan)."]
+        else:
+            items = [f"<b>Repair first</b>: {C.fmt(sc['rehab'])} stand-alone posts missing their pump or tank.",
+                     f"<b>Build</b>: {C.fmt(sc['neufs_pv'])} solar boreholes where uncovered buildings are numerous, "
+                     f"{C.fmt(sc['neufs_pmh'])} handpumps in small villages.",
+                     f"<b>Regions to fund first</b>: {regs}.",
+                     f"<b>Protect</b> {C.fmt(sc['protect'])} water points exposed to flood pollution (raised wellhead, apron, "
+                     "drainage, water testing after each flood).",
+                     f"<b>Maintain</b>: a maintenance plan and fund for every facility ({noplan:.0f}% of COSO boreholes have none)."]
         icons = ["screwdriver-wrench", "faucet-drip", "map-location-dot", "house-flood-water", "clipboard-check"]
         return ui.div({"class": "props"}, *[ui.div({"class": "prop"}, ui.div({"class": "prop-ic"}, icon_svg(ic)),
                                                    ui.div({"class": "prop-txt"}, ui.HTML(t)))
@@ -762,25 +790,56 @@ def server(input, output, session):
 
     @render.ui
     def reco_plan():
-        lg = lang.get()
-        d = sim()
-        d = d[(d["cout_total"] > 0) & d["finance"]].copy()
-        return html_table(d, [("canton", "c_canton", ""), ("prefecture", "c_pref", ""), ("region", "c_region", ""),
-                              ("classe", "c_classe", ""), ("n_rehab", "c_rehab", "int"), ("n_neufs", "c_neufs", "int"),
-                              ("cout_total", "c_cout", "M"), ("gain", "c_gain", "int")], lg, max_rows=15,
-                          badge_col="classe")
+        lg = lang.get(); sc = scen(); h = int(input.reco_horizon())
+        d = D.RECO_CANTONS[D.RECO_CANTONS["horizon"] == h].set_index("cid").reindex(sc["cantons"]).reset_index()
+        d = d.assign(rang_txt=[str(i + 1) for i in range(len(d))])
+        return html_table(d, [("rang_txt", "#", ""), ("canton", "c_canton", ""), ("prefecture", "c_pref", ""), ("region", "c_region", ""),
+                              ("classe", "c_classe", ""), ("n_rehab", "c_rehab", "int"), ("n_pv", "c_pv", "int"),
+                              ("n_pmh", "c_pmh", "int"), ("n_protect", "c_protect", "int"), ("cout_total", "c_cout", "M"),
+                              ("gain_total", "c_gain", "int")], lg, max_rows=20, badge_col="classe")
 
     @render.ui
     def reco_costs():
         lg = lang.get()
-        cur = couts()
+        hy = D.RECO["hypotheses"]
+        keys = ["PV", "PMH", "PEA_REHAB", "PROTECT", "ENTRETIEN"]
         rows = []
-        for k, (v, rng, st, sfr, sen) in K.COUTS.items():
-            rows.append(f"<tr><td>{report.COST_NAMES[k][0 if lg == 'fr' else 1]}</td><td class='num'>{C.fmt(cur[k])}</td>"
+        for k in keys:
+            v, rng, st, sfr, sen = K.COUTS[k]
+            rows.append(f"<tr><td>{report.COST_NAMES[k][0 if lg == 'fr' else 1]}</td><td class='num'>{C.fmt(v)}</td>"
                         f"<td class='num'>{rng}</td><td><span class='badge-s s-{st}'>{tr(st, lg)}</span></td>"
                         f"<td class='src'>{sfr if lg == 'fr' else sen}</td></tr>")
         th = "".join(f"<th>{tr(k, lg)}</th>" for k in ("c_ouvrage", "c_cout_u", "c_fourchette", "c_statut", "c_source"))
-        return ui.HTML(f"<div class='tbl-wrap'><table class='tbl'><thead><tr>{th}</tr></thead>"
+        if lg == "fr":
+            hyp = ul_html([
+                "Cantons traités dans l'ordre du score de priorité (poids par défaut, Grand Lomé exclu) ; un canton est financé "
+                "en entier ou pas du tout, un canton trop cher pour le reliquat est sauté.",
+                "1. Réparer les PEA à remettre en état du canton ; les bâtiments situés dans le rayon d'un PEA réparé deviennent couverts.",
+                f"2. Regrouper les bâtiments encore non couverts en zones carrées inscrites dans le rayon d'accès "
+                f"({hy['rayon_urbain'] * 1.414:.0f} m de côté en ville, {hy['rayon_rural'] * 1.414:.0f} m en zone rurale).",
+                f"3. Dans chaque zone : forages solaires (en ville, ou à partir de {hy['seuil_pv']} bâtiments non couverts), "
+                f"sinon pompes manuelles, à raison de {hy['cap_bat']['PV']} ou {hy['cap_bat']['PMH']} bâtiments par ouvrage "
+                "(norme de 500 ou 250 habitants, avec 3,3 habitants par bâtiment en moyenne).",
+                f"4. Zones de moins de {hy['seuil_isole']} bâtiments : habitat isolé, non équipé (à traiter au cas par cas).",
+                "5. Protéger les points d'eau du canton exposés à la pollution par les crues ; fonds d'entretien annuel de chaque "
+                f"nouvel ouvrage jusqu'à l'échéance (à partir de {hy['annee_depart']}).",
+                f"Les bâtiments croissent de {hy['croissance'] * 100:.1f} % par an".replace(".", ",") + " (comme la population) depuis la date "
+                "des images (2023) jusqu'à l'échéance."])
+        else:
+            hyp = ul_html([
+                "Cantons handled in priority score order (default weights, Greater Lomé excluded); a canton is funded in full or "
+                "not at all, and a canton too costly for the remaining budget is skipped.",
+                "1. Repair the canton's stand-alone posts to restore; buildings within reach of a repaired post become covered.",
+                f"2. Group still-uncovered buildings into square zones inscribed in the access radius ({hy['rayon_urbain'] * 1.414:.0f} m "
+                f"sides in towns, {hy['rayon_rural'] * 1.414:.0f} m in rural areas).",
+                f"3. In each zone: solar boreholes (in towns, or from {hy['seuil_pv']} uncovered buildings), otherwise handpumps, "
+                f"at {hy['cap_bat']['PV']} or {hy['cap_bat']['PMH']} buildings per facility (500 or 250-person standard, "
+                "3.3 people per building on average).",
+                f"4. Zones with fewer than {hy['seuil_isole']} buildings: scattered housing, not equipped (case by case).",
+                "5. Protect the canton's water points exposed to flood pollution; annual maintenance fund for each new facility "
+                f"up to the target year (from {hy['annee_depart']}).",
+                f"Buildings grow by {hy['croissance'] * 100:.1f}% a year (like population) from the imagery date (2023) to the target year."])
+        return ui.HTML(hyp + f"<div class='tbl-wrap'><table class='tbl'><thead><tr>{th}</tr></thead>"
                        f"<tbody>{''.join(rows)}</tbody></table></div>")
 
 

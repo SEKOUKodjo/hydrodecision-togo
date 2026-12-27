@@ -80,8 +80,13 @@
         translate();
         if (window.Shiny) Shiny.setInputValue("page", page);
         document.getElementById("sidebar").classList.remove("open");
+        document.getElementById("btn-reco").style.display = page === "reco" ? "none" : "";
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
+    });
+    // bouton « Recommandations » : renvoie vers la page dediee
+    document.getElementById("btn-reco").addEventListener("click", () => {
+      document.querySelector('.side-link[data-page="reco"]').click();
     });
     document.querySelectorAll(".lang-switch button").forEach((b) => {
       b.addEventListener("click", () => {

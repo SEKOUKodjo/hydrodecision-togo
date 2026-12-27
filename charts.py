@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 import config as K
-from i18n import tr, cat, mod, money_unit, GROUPE_LABEL  # noqa: F401  (GROUPE_LABEL reexporte)
+from i18n import tr, cat, mod, money, money_unit, GROUPE_LABEL  # noqa: F401  (GROUPE_LABEL reexporte)
 import notes as N
 
 FONT = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -373,4 +373,35 @@ def bar_cout(sim, col, theme, lang, height=300, top=12):
     o["yAxis"]["title"] = {"text": unit, "style": {"color": K.INK[theme]["muted"]}}
     o["yAxis"]["stackLabels"] = {"enabled": True, "format": "{total:,.1f}",
                                  "style": {"color": K.INK[theme]["text"], "textOutline": "none"}}
+    return o
+
+
+# ---------------------------------------------------------------------------
+# RECOMMANDATIONS FIGEES
+# ---------------------------------------------------------------------------
+def pie_reco(sc: dict, theme, lang, height=300):
+    keys = [k for k in ("neufs", "rehab", "protect", "entretien") if sc[f"cout_{k}"] > 0]
+    if not keys:
+        return empty(theme, lang)
+    div, unit = money_unit(sc["cout"], lang)
+    lab = {"rehab": tr("rehab", lang), "neufs": tr("neufs", lang), "protect": tr("protect", lang), "entretien": tr("r_entretien", lang)}
+    col = {"neufs": K.CAT[theme][0], "rehab": K.CAT[theme][2], "protect": K.CAT[theme][1], "entretien": K.CAT[theme][3]}
+    o = donut([lab[k] for k in keys], [sc[f"cout_{k}"] / div for k in keys], [col[k] for k in keys], theme, lang, height,
+              unit=unit, notes=N.reco_parts(sc, keys, lang))
+    if o["chart"]["type"] == "pie":
+        o["tooltip"]["pointFormat"] = "<b>{point.y:,.1f}</b> " + unit + " ({point.percentage:.0f} %)"
+    return o
+
+
+def bar_reco_region(sc: dict, theme, lang, height=300):
+    pr = sc["par_region"]
+    if not pr:
+        return empty(theme, lang)
+    div, unit = money_unit(max(pr.values()), lang)
+    tot = sum(pr.values())
+    notes = [(k, (f"{money(v, lang)}, soit {v / tot * 100:.0f} % de l'investissement du scénario." if lang == "fr"
+                  else f"{money(v, lang)}, i.e. {v / tot * 100:.0f}% of the scenario investment.")) for k, v in pr.items()]
+    o = hbar(list(pr.keys()), [v / div for v in pr.values()], [K.CAT[theme][0]] * len(pr), theme, lang, height,
+             dec=1, name=unit, notes=notes)
+    o["yAxis"]["title"] = {"text": unit, "style": {"color": K.INK[theme]["muted"]}}
     return o

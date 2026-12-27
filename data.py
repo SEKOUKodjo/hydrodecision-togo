@@ -81,6 +81,9 @@ CANTONS = CANTONS.merge(_bat, on="cid", how="left")
 CANTONS[BAT_COLS] = CANTONS[BAT_COLS].fillna(0.0)
 CANTONS["bat_estime"] = CANTONS["bat_estime"].fillna(False).astype(bool)
 BATI_GRILLE = pd.read_parquet(DIR / "batiments_grille.parquet")
+# Recommandations figees (prep_recommandations.py)
+RECO = json.load(open(DIR / "recommandations.json", encoding="utf-8"))
+RECO_CANTONS = pd.read_parquet(DIR / "recommandations_cantons.parquet")
 # commune de chaque ouvrage (via son canton) et libelles des communes
 _c2com = CANTONS.set_index(["pref_key", "canton_key"])["commune_key"].to_dict()
 POINTS["commune_key"] = [_c2com.get((p, c)) for p, c in zip(POINTS["pref_key"], POINTS["canton_key"])]
