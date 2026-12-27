@@ -11,11 +11,11 @@
  "urb_densite": 300,
  "urb_taille": 3000,
  "agglomerations": 53,
- "part_urbaine": 0.5124608578663205,
- "taux_couverture": 0.7309396902704258,
+ "part_urbaine": 0.5124597563053351,
+ "taux_couverture": 0.7309385887094405,
  "distance_moyenne_m": 550.758056640625,
- "distance_mediane_m": 294.44384765625,
- "hors_canton": 477940,
+ "distance_mediane_m": 294.44403076171875,
+ "hors_canton": 477938,
  "cantons_estimes": 250,
  "points_eau_fonctionnels": 20710
 }

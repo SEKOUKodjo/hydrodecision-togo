@@ -7,8 +7,9 @@ Licence CC BY 4.0 et ODbL v1.0 : https://sites.research.google/open-buildings/
 
 Etapes :
   1. telechargement des 4 tuiles qui couvrent le Togo (environ 1,5 Go compresses, lus en flux),
-     conservation des seuls batiments situes au Togo (cache : data/raw/open_buildings_togo.parquet) ;
-  2. filtre : confiance >= 0,70 et surface >= 20 m2 ;
+     conservation des seuls batiments situes au Togo, de confiance >= 0,70 et de surface >= 20 m2
+     (extrait : data/raw/open_buildings_togo.parquet, 37 Mo, et open_buildings_togo.json pour le compte initial) ;
+  2. filtre (deja applique a l'extrait) : confiance >= 0,70 et surface >= 20 m2 ;
   3. milieu urbain ou rural : agglomerations de cellules de 1 km2 contigues d'au moins 300 batiments/km2
      totalisant au moins 3 000 batiments (adaptation du « degre d'urbanisation » des Nations unies) ;
   4. distance de chaque batiment au point d'eau potable fonctionnel le plus proche ;
@@ -56,14 +57,19 @@ def telecharger() -> pd.DataFrame:
                 ch = ch[shapely.contains_xy(TOGO, ch.longitude.values, ch.latitude.values)]
                 parts.append(ch)
     d = pd.concat(parts, ignore_index=True)
-    d = d.astype({"latitude": "float64", "longitude": "float64", "area_in_meters": "float32", "confidence": "float32"})
-    d.to_parquet(CACHE, index=False)
+    meta = {"batiments_togo": len(d)}
+    d = d[(d["confidence"] >= K.OB_CONFIANCE) & (d["area_in_meters"] >= K.OB_SURFACE_MIN)]
+    # extrait filtre, coordonnees en simple precision (environ 0,1 m) : 37 Mo
+    d = d.astype({"latitude": "float32", "longitude": "float32", "area_in_meters": "float32", "confidence": "float32"})
+    d.to_parquet(CACHE, index=False, compression="zstd")
+    json.dump(meta, open(CACHE.with_suffix(".json"), "w"))
     return d
 
 
 b = pd.read_parquet(CACHE) if CACHE.exists() else telecharger()
-n_brut = len(b)
+n_brut = json.load(open(CACHE.with_suffix(".json")))["batiments_togo"]
 b = b[(b["confidence"] >= K.OB_CONFIANCE) & (b["area_in_meters"] >= K.OB_SURFACE_MIN)].reset_index(drop=True)
+b[["latitude", "longitude"]] = b[["latitude", "longitude"]].astype("float64")
 print(f"batiments au Togo : {n_brut:,} ; retenus : {len(b):,}")
 
 utm = Transformer.from_crs(4326, 32631, always_xy=True)

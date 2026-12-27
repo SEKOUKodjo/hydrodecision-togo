@@ -14,3 +14,4 @@ HydroDecision_Togo_Questions_Reponses.docx
 # Cache des batiments Google Open Buildings (telecharge par prep_batiments.py)
 data/raw/open_buildings_togo.parquet
 data/raw/batiments_calcules.parquet
+data/raw/open_buildings_togo.json
