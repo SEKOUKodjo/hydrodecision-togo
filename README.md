@@ -24,6 +24,7 @@ Pour régénérer les données traitées à partir des fichiers bruts (`data/raw
 python data_prep.py
 python prep_batiments.py
 python prep_recommandations.py
+python export_sorties.py
 ```
 
 `prep_batiments.py` télécharge au premier lancement les bâtiments **Google Open Buildings v3** qui couvrent le Togo
@@ -141,7 +142,8 @@ hydrodecision_togo/
 ├── config.py         # ministère, normes, coûts unitaires, palette
 ├── data_prep.py      # pipeline de traitement (données brutes -> parquet)
 ├── prep_batiments.py # accès par bâtiment (Google Open Buildings v3)
-├── prep_recommandations.py # recommandations figées (scénarios de budget et d'échéance)
+├── prep_recommandations.py # ouvrages à créer d'ici 2030 (figés)
+├── export_sorties.py # chiffres affichés par la page, contrôlés par le notebook
 ├── data/raw/         # données sources (inventaires, RGPH, COSO, grille FRI, limites)
 ├── data/processed/   # données prêtes pour l'application
 └── www/              # styles.css, app.js, plotly.min.js, hc/ (Highcharts), logos
@@ -174,7 +176,7 @@ rsconnect add --account <compte> --name <compte> --token <TOKEN> --secret <SECRE
 **3. Déployer** depuis le dossier du projet (remplacez `<compte>` par votre nom de compte) :
 
 ```bash
-rsconnect deploy shiny . --name <compte> --title hydrodecision-togo --exclude "data/raw/**" --exclude "data_prep.py" --exclude "prep_batiments.py" --exclude "prep_recommandations.py" --exclude "requirements-prep.txt" --exclude "README.md"
+rsconnect deploy shiny . --name <compte> --title hydrodecision-togo --exclude "data/raw/**" --exclude "data_prep.py" --exclude "prep_batiments.py" --exclude "prep_recommandations.py" --exclude "export_sorties.py" --exclude "requirements-prep.txt" --exclude "README.md"
 ```
 
 L'application est alors en ligne à l'adresse `https://<compte>.shinyapps.io/hydrodecision-togo/`.
