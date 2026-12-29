@@ -126,8 +126,8 @@ Le journal complet du traitement est enregistré dans `data/processed/meta.json`
 ## Documents
 
 - `HydroDecision_Togo_Note_methodologique.docx` : note méthodologique (données, accès par bâtiment, pollution,
-  indice de priorité, recommandations, limites).
-- `HydroDecision_Togo_Dictionnaire_indicateurs.docx` : chaque indicateur clé, sa formule, ses données et son agrégation.
+  indice de priorité, ouvrages à créer, limites) et, en section 8, le dictionnaire des indicateurs (définition,
+  formule, données et agrégation de chaque indicateur clé).
 
 ## Structure
 
