@@ -175,3 +175,36 @@ def build(lang: str) -> str:
         + sec("10. Acronyms", gloss)
         + sec("Reading the page", "<p>Clicking a bar or a map area shows a comment with figures; clicking an underlined acronym "
               "(PEA, PMH, COSO…) or a legend item shows its definition.</p>"))
+
+
+def criteres(lang: str) -> str:
+    """Volet « Critères de priorité » de la fenetre Details."""
+    fr = lang == "fr"
+    pr = D.priority(D.DEFAULT_WEIGHTS, True)
+    cl = pr["classe"].value_counts()
+    if fr:
+        return (sec("Indice de priorité des cantons", "<p>Chaque canton reçoit un score de 0 à 100 : la moyenne pondérée de cinq "
+                    "critères, eux-mêmes notés de 0 à 100. Les poids sont figés. Le Grand Lomé est exclu (branchements TdE absents des données).</p>")
+                + table(["Critère", "Poids", "Note de 0 à 100", "Ce qu'il mesure"], [
+                    ["Déficit de couverture des bâtiments", "40 %", "100 − part des bâtiments couverts", "Part des bâtiments sans point d'eau à distance"],
+                    ["Bâtiments non couverts", "25 %", "Rang centile du nombre de bâtiments non couverts", "Volume du besoin"],
+                    ["Exposition au risque de pollution", "15 %", "Rang centile de la part des points d'eau exposés, ou part du canton en zone inondable × 5", "Risque de contamination de l'eau par les crues"],
+                    ["Ouvrages non fonctionnels", "10 %", "Part des PEA à remettre en état", "État du parc motorisé"],
+                    ["Absence d'ouvrage motorisé", "10 %", "100 si le canton n'a que des PMH ou aucun ouvrage", "Dépendance aux seules pompes manuelles"]])
+                + sec("Classes", table(["Classe", "Score", "Cantons"], [
+                    ["Critique", "60 et plus", f0(cl.get("Critique", 0))], ["Élevée", "45 à 60", f0(cl.get("Élevée", 0))],
+                    ["Modérée", "30 à 45", f0(cl.get("Modérée", 0))], ["Faible", "moins de 30", f0(cl.get("Faible", 0))]]))
+                + "<p>Score = (40 × déficit + 25 × non couverts + 15 × pollution + 10 × non fonctionnels + 10 × non motorisé) ÷ 100. "
+                  "Sur la carte, les cantons critiques sont entourés de rouge.</p>")
+    return (sec("Canton priority index", "<p>Each canton gets a 0-100 score: the weighted mean of five criteria, each scored 0-100. "
+                "Weights are fixed. Greater Lomé is excluded (TdE connections missing from the data).</p>")
+            + table(["Criterion", "Weight", "Score 0-100", "What it measures"], [
+                ["Building coverage gap", "40%", "100 − share of covered buildings", "Share of buildings without a water point within reach"],
+                ["Uncovered buildings", "25%", "Percentile rank of uncovered buildings", "Size of the need"],
+                ["Exposure to pollution risk", "15%", "Percentile rank of the share of exposed points, or share of the canton in flood zones × 5", "Risk of flood contamination"],
+                ["Non-functional facilities", "10%", "Share of PEA to restore", "State of motorised facilities"],
+                ["No motorised facility", "10%", "100 if the canton has only handpumps or nothing", "Reliance on handpumps only"]])
+            + sec("Classes", table(["Class", "Score", "Cantons"], [
+                ["Critical", "60 and above", f0(cl.get("Critique", 0))], ["High", "45 to 60", f0(cl.get("Élevée", 0))],
+                ["Moderate", "30 to 45", f0(cl.get("Modérée", 0))], ["Low", "below 30", f0(cl.get("Faible", 0))]]))
+            + "<p>On the map, critical cantons have a red outline.</p>")

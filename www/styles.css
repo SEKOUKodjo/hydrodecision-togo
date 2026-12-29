@@ -396,3 +396,43 @@ ul.hyp { margin: 4px 0 14px 18px; padding: 0; font-size: 13px; line-height: 1.5;
   .map-overlay { position: static; flex-direction: column; margin-bottom: 8px; }
   .map-filters { width: 100%; }
 }
+
+/* =========================================================================
+   Plein ecran (F11) : toute la page tient dans la fenetre, sans defilement
+   ========================================================================= */
+.main-one .content { height: 100vh; display: flex; flex-direction: column; padding: 10px 14px 6px; box-sizing: border-box; max-width: none; }
+.main-one .titlecard { flex: 0 0 auto; padding: 8px 16px; margin-bottom: 10px; }
+.main-one .titlecard h1 { font-size: 20px; margin: 0; }
+.main-one .tc-logo { height: 38px; }
+.main-one .title-actions .lang-switch { background: var(--surface-2); border: 1px solid var(--border); }
+.main-one .title-actions .lang-switch button { color: var(--text); }
+.main-one .title-actions .lang-switch button.on { background: var(--primary); color: #fff; }
+.main-one .title-actions .theme-btn { background: var(--surface-2); border: 1px solid var(--border); }
+.main-one .title-actions .theme-btn svg { fill: var(--text); }
+.main-one .one-page { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); grid-template-areas: "kpi mid map"; gap: 12px; }
+.main-one .op-kpi, .main-one .op-mid, .main-one .op-map { min-height: 0; }
+.main-one .op-mid { gap: 12px; }
+.main-one .op-mid .panel { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 10px 14px 4px; }
+.main-one .op-mid .panel > .shiny-html-output { flex: 1; min-height: 0; overflow: hidden; }
+.main-one .op-mid .card-head { margin-bottom: 2px; }
+.main-one .op-kpi .kpis { gap: 10px; }
+.main-one .op-kpi .kpi { min-height: 0; padding: 10px 14px; }
+.main-one .op-kpi .kpi-val { font-size: 21px; }
+.main-one .op-kpi .kpi-lab { font-size: 12px; }
+.main-one .op-kpi .kpi-sub { font-size: 11px; }
+.main-one .op-map { padding: 10px 12px 6px; }
+.main-one .op-map .map-wrap { flex: 1; min-height: 0; overflow: hidden; }
+.main-one .foot { flex: 0 0 auto; padding: 4px 0 0; margin: 0; }
+.main-one .foot small { font-size: 10.5px; }
+@media (max-width: 1250px), (max-height: 600px) {
+  .main-one .content { height: auto; }
+  .main-one .one-page { grid-template-rows: auto; }
+  .main-one .op-mid .panel { flex: none; }
+  .main-one .op-mid .panel > .shiny-html-output { overflow: visible; }
+}
+@media (max-width: 1250px) { .main-one .one-page { grid-template-areas: "kpi mid" "map map"; } .main-one .op-map { min-height: 640px; } }
+@media (max-width: 760px) { .main-one .one-page { grid-template-areas: "kpi" "mid" "map"; } }
+.dt-tabs { display: flex; gap: 6px; margin: 0 0 14px; border-bottom: 1px solid var(--border); }
+.dt-tabs button { border: 0; background: transparent; padding: 8px 14px; font-weight: 600; color: var(--muted); border-bottom: 2.5px solid transparent; cursor: pointer; }
+.dt-tabs button.on { color: var(--primary); border-bottom-color: var(--primary); }
+.main-one .title-actions .theme-btn { color: var(--text); }

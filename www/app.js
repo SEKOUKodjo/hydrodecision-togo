@@ -42,7 +42,10 @@
       if (sg && window.showNote) window.showNote(sg, GLOSS[sg][document.documentElement.lang === "en" ? "en" : "fr"], this.chart.container);
     } };
     const el = document.getElementById(id);
-    if (el) Highcharts.chart(el, opts);
+    if (!el) return;
+    const h = window.hauteurPanneau && window.hauteurPanneau(el);
+    if (h) { opts.chart.height = h; el.style.height = h + "px"; }
+    Highcharts.chart(el, opts);
   };
   function reflowCharts() {
     if (!window.Highcharts) return;
@@ -168,22 +171,62 @@
   $(document).on("shiny:value", () => { setTimeout(bindPlotly, 300); setTimeout(bindPlotly, 1200); });
 })();
 
-// ---------------- Page unique : la carte prend la hauteur des colonnes de gauche et du centre
+// ---------------- Page unique en plein ecran : graphiques et carte remplissent leur panneau
 (function () {
-  function egaliser() {
-    const mid = document.querySelector(".op-mid"), card = document.querySelector(".op-map");
-    const gd = document.querySelector("#carte .js-plotly-plot");
-    if (!mid || !card || !gd || !window.Plotly) return;
-    if (getComputedStyle(document.querySelector(".one-page")).gridTemplateAreas.indexOf("map map") >= 0) {
-      if (gd.layout.height !== 640) Plotly.relayout(gd, { height: 640 });
-      return;
+  const pleinEcran = () => {
+    const pg = document.querySelector(".one-page");
+    return pg && getComputedStyle(pg).gridTemplateRows.split(" ").length === 1 && window.innerWidth > 1250 && window.innerHeight > 600;
+  };
+  // hauteur disponible pour un graphique du centre (null hors plein ecran)
+  window.hauteurPanneau = function (el) {
+    const panel = el.closest(".op-mid .panel");
+    if (!panel || !pleinEcran()) return null;
+    const cs = getComputedStyle(panel), head = panel.querySelector(".card-head");
+    const hh = head ? head.getBoundingClientRect().height + parseFloat(getComputedStyle(head).marginBottom || 0) : 0;
+    return Math.max(110, Math.floor(panel.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - hh) - 2);
+  };
+  function ajuster() {
+    if (window.Highcharts) Highcharts.charts.forEach((c) => {
+      if (!c || !document.body.contains(c.renderTo)) return;
+      const h = window.hauteurPanneau(c.renderTo);
+      if (h && Math.abs(c.chartHeight - h) > 3) { c.renderTo.style.height = h + "px"; c.setSize(null, h, false); }
+    });
+    const wrap = document.querySelector(".op-map .map-wrap"), gd = document.querySelector("#carte .js-plotly-plot");
+    if (wrap && gd && window.Plotly) {
+      const h = pleinEcran() ? Math.floor(wrap.getBoundingClientRect().height) : 640;
+      const upd = {};
+      if (h > 200 && Math.abs((gd.layout.height || 0) - h) > 4) upd.height = h;
+      // vue Togo entier : zoom calcule pour que tout le pays tienne a cote des filtres et de la legende
+      const national = !($("#f_region").val() || $("#f_pref").val() || $("#f_com").val());
+      if (national && gd.layout.map) {
+        const W = wrap.getBoundingClientRect().width, H = upd.height || gd.layout.height;
+        const gauche = 235, droite = 85, marge = 24;
+        const merc = (d) => Math.log(Math.tan(Math.PI / 4 + (d * Math.PI / 180) / 2));
+        const dy = merc(11.2) - merc(6.05), dx = 2.05;
+        const zH = Math.log2((H - 2 * marge) * 2 * Math.PI / (512 * dy));
+        const zW = Math.log2(Math.max(120, W - gauche - droite) / (dx / 360 * 512));
+        const z = Math.min(zH, zW);
+        const latC = Math.atan(Math.sinh((merc(11.2) + merc(6.05)) / 2)) * 180 / Math.PI;
+        const decal = (gauche + (W - droite)) / 2 - W / 2;
+        const lonC = 0.83 - decal * 360 / (512 * Math.pow(2, z));
+        if (Math.abs((gd.layout.map.zoom || 0) - z) > 0.02 || Math.abs(((gd.layout.map.center || {}).lon || 0) - lonC) > 0.01) {
+          upd["map.zoom"] = z; upd["map.center.lat"] = latC; upd["map.center.lon"] = lonC;
+        }
+      }
+      if (upd.height) { gd.style.height = upd.height + "px"; if (gd.parentElement && gd.parentElement.classList.contains("plotly-graph-div")) gd.parentElement.style.height = upd.height + "px"; }
+      if (Object.keys(upd).length) Plotly.relayout(gd, upd);
     }
-    const autres = card.getBoundingClientRect().height - gd.getBoundingClientRect().height;
-    const h = Math.max(520, Math.round(mid.getBoundingClientRect().height - autres));
-    if (Math.abs((gd.layout.height || 0) - h) > 4) Plotly.relayout(gd, { height: h });
   }
   let t = null;
-  const plus_tard = () => { clearTimeout(t); t = setTimeout(egaliser, 250); };
+  const plus_tard = () => { clearTimeout(t); t = setTimeout(ajuster, 200); };
   $(document).on("shiny:value", plus_tard);
   window.addEventListener("resize", plus_tard);
+  document.addEventListener("fullscreenchange", plus_tard);
 })();
+
+// ---------------- Fenetre Details : trois volets
+$(document).on("click", ".dt-tabs button", function () {
+  const k = this.dataset.volet, box = this.closest(".modal-body");
+  box.querySelectorAll(".dt-tabs button").forEach((b) => b.classList.toggle("on", b === this));
+  box.querySelectorAll(".dt-volet").forEach((v) => { v.style.display = v.dataset.volet === k ? "" : "none"; });
+});

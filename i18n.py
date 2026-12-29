@@ -108,6 +108,11 @@ T: dict[str, tuple[str, str]] = {
                   "Poids de l'indice de priorité figés : 40 / 25 / 15 / 10 / 10.",
                   "Full need by 2030, excluding Greater Lomé (mainly served by TdE connections, missing from the data). "
                   "Fixed priority weights: 40 / 25 / 15 / 10 / 10."),
+    "kc_couv": ("Bâtiments couverts", "Buildings covered"),
+    "kc_dist": ("Distance moyenne au point d'eau", "Mean distance to water point"),
+    "kc_points": ("Points d'eau potable", "Drinking water points"),
+    "kc_pea": ("PEA à remettre en état", "PEA to restore"),
+    "kc_expo": ("Points d'eau exposés à la pollution", "Water points exposed to pollution"),
     "k_bat_nc_prio": ("Bâtiments non couverts dans les cantons critiques", "Uncovered buildings in critical cantons"),
     "k_bat_point": ("Bâtiments par point d'eau fonctionnel", "Buildings per functional water point"),
     "couverts": ("Couverts", "Covered"), "non_couverts": ("Non couverts", "Not covered"),

@@ -66,7 +66,7 @@ def plot(fig):
                                default_width="100%", default_height=f"{fig.layout.height or 330}px"))
 
 
-def card(title_key, *body, cls="", tools=None):
+def card(title_key, *body, cls="", tools=None):  # noqa: D401
     head = ui.div({"class": "card-head"}, ui.h3(L(title_key)), tools) if title_key else None
     return ui.div({"class": f"panel {cls}"}, head, *body)
 
@@ -161,20 +161,6 @@ page = ui.div(
                   ui.input_radio_buttons("bm", None, {b: tr(f"bm_{b}", "fr") for b in BASEMAPS}, selected=K.FOND_DEFAUT, inline=True)),
            ui.div({"class": "map-wrap"}, ui.output_ui("carte"), map_tools),
            ui.div({"class": "map-note"}, ui.span({"class": "crit-line"}), L("contour_crit"))),
-    ui.div({"class": "op-tab"}, card("g_critiques", ui.div({"class": "map-note"}, L("plan_note")), ui.output_ui("tab_crit"))),
-)
-
-topbar = ui.tags.header(
-    {"class": "topbar"},
-    ui.img(src="logo_droit.png", class_="armoiries", alt="Armoiries"),
-    ui.div({"class": "ministere"},
-           ui.div({"class": "min-name"}, ui.span(K.MINISTERE["fr"], {"data-min": "1"}),
-                  f" ({K.MINISTERE_SIGLE})" if K.MINISTERE_SIGLE else "")),
-    ui.div({"class": "top-actions"},
-           ui.div({"class": "lang-switch"}, ui.tags.button("FR", {"data-lang": "fr", "class": "on"}),
-                  ui.tags.button("EN", {"data-lang": "en"})),
-           ui.tags.button({"class": "theme-btn", "id": "theme-btn", "title": "Thème"},
-                          ui.span({"class": "ic-sun"}, icon_svg("sun")), ui.span({"class": "ic-moon"}, icon_svg("moon")))),
 )
 
 head = ui.head_content(
@@ -195,20 +181,21 @@ head = ui.head_content(
 
 app_ui = ui.page_fluid(
     head,
-    ui.div({"class": "main main-one"}, topbar,
+    ui.div({"class": "main main-one"},
            ui.div({"class": "content"},
                   ui.div({"class": "titlecard"},
                          ui.div({"class": "tc-left"}, ui.img(src="logo_gauche.png", class_="tc-logo", alt=""),
-                                ui.div(ui.h1(L("t_page")),
-                                       ui.div({"class": "subtitle"}, ui.span(K.MINISTERE["fr"], {"data-min": "1"}),
-                                              ui.output_ui("filter_chip", inline=True)))),
+                                ui.h1(L("t_page")), ui.output_ui("filter_chip", inline=True)),
                          ui.div({"class": "title-actions"},
+                                ui.div({"class": "lang-switch"}, ui.tags.button("FR", {"data-lang": "fr", "class": "on"}),
+                                       ui.tags.button("EN", {"data-lang": "en"})),
+                                ui.tags.button({"class": "theme-btn", "id": "theme-btn", "title": "Thème"},
+                                               ui.span({"class": "ic-sun"}, icon_svg("sun")), ui.span({"class": "ic-moon"}, icon_svg("moon"))),
                                 ui.input_action_button("btn_details", L("details"), icon=icon_svg("circle-info"),
                                                        class_="btn-details"),
                                 ui.tags.button({"type": "button", "id": "btn-fs", "class": "btn-fs", "title": "Plein écran"},
                                                icon_svg("expand")))),
-                  page,
-                  ui.div({"class": "foot"}, L("src_note", "small")))),
+                  page)),
     class_="p-0",
 )
 
@@ -306,9 +293,16 @@ def server(input, output, session):
     @reactive.event(input.btn_details)
     def _details():
         lg = lang.get()
-        ui.modal_show(ui.modal(ui.HTML(methodo.build(lg)),
-                               title=("Méthodologie : données, transformations et calcul des indicateurs" if lg == "fr" else
-                                      "Methodology: data, processing and indicator calculation"),
+        lab = (("Cantons prioritaires", "Critères de priorité", "Méthodologie") if lg == "fr" else
+               ("Priority cantons", "Priority criteria", "Methodology"))
+        onglets = ("<div class='dt-tabs'>" + "".join(f"<button type='button' data-volet='{k}' class='{'on' if i == 0 else ''}'>{t}</button>"
+                                                     for i, (k, t) in enumerate(zip(("cantons", "criteres", "methodo"), lab))) + "</div>")
+        v1 = (f"<div class='dt-volet' data-volet='cantons'><p class='map-note'>{territoire(lg)} · {tr('plan_note', lg)}</p>"
+              + tab_crit() + "</div>")
+        v2 = f"<div class='dt-volet' data-volet='criteres' style='display:none'>{methodo.criteres(lg)}</div>"
+        v3 = f"<div class='dt-volet' data-volet='methodo' style='display:none'>{methodo.build(lg)}<p class='map-note'>{tr('src_note', lg)}</p></div>"
+        ui.modal_show(ui.modal(ui.HTML(onglets + v1 + v2 + v3),
+                               title=("Détails" if lg == "fr" else "Details"),
                                size="xl", easy_close=True, footer=ui.modal_button(tr("close", lg))))
 
     # ---------------- indicateurs
@@ -329,20 +323,17 @@ def server(input, output, session):
         comp = " · ".join(f"{abbr(k) if k in GLOSSAIRE else ('Châteaux' if lg == 'fr' else 'Towers')} {C.fmt(vc.get(k, 0))}"
                           for k in ("PMH", "BF", "PEA", "CHATEAU", "COSO") if vc.get(k, 0))
         return ui.div({"class": "kpis"},
-                      kpi(pct(n["taux_couv"], lg), tr("k_couv", lg), "droplet", "sky",
-                          sub=f"{C.fmt(n['n_bat_couv'])} / {C.fmt(n['n_bat'])} " + tr("c_bat", lg).lower()),
-                      kpi(f"{C.fmt(n['dist_moy'])} m", tr("k_dist", lg), "route", "blue",
-                          sub=f"{C.fmt(n['bat_non_couv'])} " + ("bâtiments non couverts" if lg == "fr" else "uncovered buildings")),
-                      kpi(C.fmt(n["n_eau"]), tr("k_points_fonct", lg), "faucet-drip", "teal", sub=ui.HTML(comp)),
-                      kpi(C.fmt(ko), ui.HTML(ab(tr("k_pea_ko", lg))), "triangle-exclamation", "alert", sub=det),
-                      kpi(C.fmt(expo), tr("k_exposes", lg), "house-flood-water", "orange",
-                          sub=f"{pct(expo / nloc * 100, lg)} {tr('k_exposes_pct', lg)}"))
+                      kpi(pct(n["taux_couv"], lg), tr("kc_couv", lg), "droplet", "sky"),
+                      kpi(f"{C.fmt(n['dist_moy'])} m", tr("kc_dist", lg), "route", "blue"),
+                      kpi(C.fmt(n["n_eau"]), tr("kc_points", lg), "faucet-drip", "teal"),
+                      kpi(C.fmt(ko), ui.HTML(ab(tr("kc_pea", lg))), "triangle-exclamation", "alert"),
+                      kpi(C.fmt(expo), tr("kc_expo", lg), "house-flood-water", "orange"))
 
     # ---------------- graphiques
     @render.ui
     def g_couv():
         r, p, c = flt()
-        a = D.aggregate(niveau(), r, p, commune=c).sort_values("taux_couv").head(15)
+        a = D.aggregate(niveau(), r, p, commune=c).sort_values("taux_couv").head(10)
         return hc(C.bar_desserte(a, theme.get(), lang.get(), height=max(200, min(22 * len(a) + 55, 300))), lang.get())
 
     @render.ui
@@ -355,7 +346,7 @@ def server(input, output, session):
         r, p, c = flt()
         d = D.plan_filtre(r, p, c)
         col = "canton" if (p or c) else "prefecture" if r else "region"
-        return hc(C.bar_ouvrages(d, col, theme.get(), lang.get(), height=245), lang.get())
+        return hc(C.bar_ouvrages(d, col, theme.get(), lang.get(), height=245, top=8), lang.get())
 
     # ---------------- carte
     @render.ui
@@ -388,8 +379,7 @@ def server(input, output, session):
                            decalage_px=120)
         return plot(fig)
 
-    # ---------------- tableau des cantons prioritaires
-    @render.ui
+    # ---------------- tableau des cantons prioritaires (fenetre Details)
     def tab_crit():
         lg = lang.get(); r, p, c = flt()
         d = D.plan_filtre(r, p, c)
@@ -401,13 +391,13 @@ def server(input, output, session):
                      dist=[ag["dist_moy"].get(f, np.nan) for f in first],
                      rang_txt=[str(i + 1) for i in range(len(d))])
         if d.empty:
-            return ui.div({"class": "empty"}, "Aucun canton critique ou prioritaire dans ce territoire." if lg == "fr"
-                          else "No critical or high-priority canton in this area.")
+            return ("<div class='empty'>" + ("Aucun canton critique ou prioritaire dans ce territoire." if lg == "fr"
+                    else "No critical or high-priority canton in this area.") + "</div>")
         cols = [("rang_txt", "#", ""), ("canton", "c_canton", ""), ("prefecture", "c_pref", ""), ("region", "c_region", ""),
                 ("classe", "c_classe", ""), ("couv", "c_couv2", "pct"), ("nc", "c_bat_nc", "int"), ("dist", "c_dist", "int"),
                 ("n_rehab", "s_rehab", "int"), ("n_pv", "s_pv", "int"), ("n_pmh", "s_pmh", "int"), ("n_protect", "c_protect2", "int")]
-        h = html_table(d, cols, lg, max_rows=60, badge_col="classe", height=360)
-        return ui.HTML(ab(str(h)))
+        h = html_table(d, cols, lg, max_rows=80, badge_col="classe", height=420)
+        return ab(str(h))
 
 
 app = App(app_ui, server, static_assets=WWW)

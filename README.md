@@ -36,21 +36,19 @@ proposé par défaut : variable d'environnement `HYDRO_FOND=clair|sombre|sat|osm
 
 ## Une seule page
 
-Le tableau de bord tient sur **une page**, sans onglets :
+Le tableau de bord tient **en entier dans l'écran** (touche F11 ou bouton plein écran), sans défilement, de 1280 × 720
+à 1920 × 1080 :
 
-- **À gauche, 5 indicateurs clés** : part des bâtiments couverts, distance moyenne au point d'eau, points d'eau potable,
-  **PEA à remettre en état** (fond rouge d'alerte, détail par région), points d'eau exposés à la pollution par les crues.
-- **Au centre, 3 graphiques** : couverture des bâtiments par territoire, bâtiments selon la distance au point d'eau,
-  **ouvrages à créer d'ici 2030** en nombre (PEA à réparer, forages solaires, PMH neuves).
-- **À droite, une seule carte** (couverture ou distance moyenne), avec les **filtres posés sur la carte** (région,
-  préfecture, commune) et les cantons critiques entourés de rouge. Un clic sur un territoire affiche sa fiche : tous les
-  indicateurs clés, la priorité et les ouvrages à créer.
-- **En bas, le tableau des cantons prioritaires** (critiques puis élevés) avec les ouvrages à créer.
-- **Priorités et recommandations figées** : poids 40/25/15/10/10, tout le besoin d'ici 2030 hors Grand Lomé, en nombre
-  d'ouvrages (pas de montant ni de scénario).
+- **En-tête** : « HydroDecision Togo : accès à l'eau potable », langue FR/EN, thème clair ou sombre, Détails, plein écran.
+- **À gauche, 5 indicateurs clés** (chiffre et libellé court) : bâtiments couverts, distance moyenne au point d'eau,
+  points d'eau potable, **PEA à remettre en état** (fond rouge d'alerte), points d'eau exposés à la pollution.
+- **Au centre, 3 graphiques** qui remplissent leur panneau : couverture des bâtiments par territoire, bâtiments selon
+  la distance au point d'eau, **ouvrages à créer d'ici 2030** en nombre.
+- **À droite, une seule carte** (couverture ou distance moyenne) qui montre tout le Togo, avec les **filtres posés sur
+  la carte** et les cantons critiques entourés de rouge. Un clic sur un territoire affiche sa fiche.
 - **Sigles cliquables** (PEA, PMH, BF, COSO, TdE, FRI, EPE) : un clic affiche leur définition, y compris dans la légende.
-- **Détails** : la méthodologie de A à Z (données, transformations, modalités, calcul des indicateurs, seuils,
-  priorité, ouvrages à créer, limites, sigles).
+- **Détails**, en trois volets : les **cantons prioritaires et ouvrages à créer**, les **critères de priorité**
+  (poids figés 40/25/15/10/10) et la **méthodologie** de A à Z avec les sources.
 
 ## Normes retenues
 
