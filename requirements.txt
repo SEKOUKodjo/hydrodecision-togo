@@ -6,4 +6,3 @@ pandas>=2.1
 numpy>=1.24
 pyarrow>=14          # lecture des fichiers .parquet
 faicons>=0.2
-reportlab>=4.0       # rapport PDF de simulation

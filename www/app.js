@@ -1,4 +1,4 @@
-// Navigation, langue (FR/EN) et theme (clair/sombre) - HydroDecision Togo
+// Page unique : langue (FR/EN), theme (clair/sombre), graphiques, fiches et sigles - HydroDecision Togo
 (function () {
   const store = {
     get: (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } },
@@ -6,7 +6,6 @@
   };
   let lang = store.get("sad_lang", "fr");
   let theme = store.get("sad_theme", "light");
-  let page = "accueil";
 
 
   // ---------------- Highcharts : rendu, langue, texte central des anneaux
@@ -37,6 +36,11 @@
     opts.plotOptions.series.point = { events: { click: function () {
       if (this.options.cnote && window.showNote) window.showNote(this.options.ctitle, this.options.cnote, this.series.chart.container);
     } } };
+    // clic sur une modalite de la legende : definition du sigle (la modalite est aussi masquee / affichee)
+    opts.plotOptions.series.events = { legendItemClick: function () {
+      const sg = window.sigle && window.sigle(this.name);
+      if (sg && window.showNote) window.showNote(sg, GLOSS[sg][document.documentElement.lang === "en" ? "en" : "fr"], this.chart.container);
+    } };
     const el = document.getElementById(id);
     if (el) Highcharts.chart(el, opts);
   };
@@ -58,8 +62,6 @@
       if (window.I18N && I18N[k]) el.textContent = I18N[k][lang];
     });
     document.querySelectorAll("[data-min]").forEach((el) => { el.textContent = MIN[lang]; });
-    const t = document.getElementById("page-title");
-    if (t) { t.setAttribute("data-i18n", "t_" + page); t.textContent = I18N["t_" + page][lang]; }
     document.querySelectorAll(".lang-switch button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
   }
 
@@ -67,27 +69,10 @@
     if (!window.Shiny || !Shiny.setInputValue) return;
     Shiny.setInputValue("lang", lang, { priority: "event" });
     Shiny.setInputValue("theme", theme);
-    Shiny.setInputValue("page", page);
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     translate();
-    document.querySelectorAll(".side-link").forEach((a) => {
-      a.addEventListener("click", (e) => {
-        e.preventDefault();
-        page = a.dataset.page;
-        document.querySelectorAll(".side-link").forEach((x) => x.classList.toggle("active", x === a));
-        translate();
-        if (window.Shiny) Shiny.setInputValue("page", page);
-        document.getElementById("sidebar").classList.remove("open");
-        document.getElementById("btn-reco").style.display = page === "reco" ? "none" : "";
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-    });
-    // bouton « Recommandations » : renvoie vers la page dediee
-    document.getElementById("btn-reco").addEventListener("click", () => {
-      document.querySelector('.side-link[data-page="reco"]').click();
-    });
     document.querySelectorAll(".lang-switch button").forEach((b) => {
       b.addEventListener("click", () => {
         lang = b.dataset.lang; store.set("sad_lang", lang); translate();
@@ -98,144 +83,23 @@
       theme = theme === "dark" ? "light" : "dark"; store.set("sad_theme", theme); applyTheme();
       if (window.Shiny) Shiny.setInputValue("theme", theme);
     });
-    const fp = document.getElementById("filter-panel");
-    document.getElementById("filter-btn").addEventListener("click", (e) => {
-      e.stopPropagation(); fp.classList.toggle("open");
-      document.getElementById("filter-btn").classList.toggle("on", fp.classList.contains("open"));
-    });
-    document.addEventListener("click", (e) => {
-      if (fp.classList.contains("open") && !fp.contains(e.target) && !e.target.closest(".selectize-dropdown")) {
-        fp.classList.remove("open"); document.getElementById("filter-btn").classList.remove("on");
-      }
-    });
-    document.getElementById("burger").addEventListener("click", () => {
-      document.getElementById("sidebar").classList.toggle("open");
+    // plein ecran
+    const fs = document.getElementById("btn-fs");
+    if (fs) fs.addEventListener("click", () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      else document.exitFullscreen && document.exitFullscreen();
     });
   });
 
   $(document).on("shiny:sessioninitialized", () => { send(); });
   // re-traduit les libelles re-rendus par le serveur (updates)
   $(document).on("shiny:value shiny:inputchanged", () => { setTimeout(translate, 0); });
-  // flash de l'encadre de recommandation : a l'arrivee sur l'onglet et a chaque nouveau calcul
-  function flashSignal() {
-    const s = document.getElementById("signal");
-    if (!s || s.offsetParent === null) return;
-    s.classList.remove("flash"); void s.offsetWidth; s.classList.add("flash");
-  }
-  $(document).on("shiny:value", (ev) => { if (ev.name === "reco_signal") setTimeout(flashSignal, 50); });
-  $(document).on("animationend", "#signal", function (ev) { if (ev.target === this) this.classList.remove("flash"); });
-  $(document).on("click", '.side-link[data-page="reco"]', () => setTimeout(flashSignal, 300));
-
-  // indicateur de filtre actif
-  $(document).on("shiny:inputchanged", (ev) => {
-    if (["f_region", "f_pref", "f_com", "f_date"].includes(ev.name)) {
-      setTimeout(() => {
-        const first = $("#f_date option").first().val();
-        const on = ($("#f_region").val() || "") !== "" || ($("#f_pref").val() || "") !== "" || ($("#f_com").val() || "") !== "" ||
-                   (($("#f_date").val() || first) !== first);
-        document.getElementById("filter-dot").classList.toggle("show", on);
-      }, 0);
-    }
-  });
   // redimensionne les graphiques quand un onglet devient visible
   $(document).on("shiny:visualchange shiny:value", () => {
     setTimeout(() => document.querySelectorAll(".js-plotly-plot").forEach((g) => {
       if (g.offsetParent !== null && window.Plotly) Plotly.Plots.resize(g);
     }) || reflowCharts(), 60);
   });
-})();
-
-// ---------------- Ponderation du score de priorite : mode automatique (total = 100 %) ou libre
-(function () {
-  const KEYS = ["deficit", "pop", "risque", "fonct", "durable"];
-  const DEF = { deficit: 40, pop: 25, risque: 15, fonct: 10, durable: 10 };
-  let mode = "auto", busy = false, ref = null;  // ref : proportions des autres poids memorisees au debut du geste
-  const T = (k) => {
-    const l = document.documentElement.lang === "en" ? "en" : "fr";
-    return (window.I18N && I18N[k]) ? I18N[k][l] : k;
-  };
-  const ion = (k) => $("#w_" + k).data("ionRangeSlider");
-  const val = (k) => Number($("#w_" + k).val()) || 0;
-  const vals = () => Object.fromEntries(KEYS.map((k) => [k, val(k)]));
-
-  // repartit `total` (entier) selon des proportions, avec arrondi au plus fort reste
-  function share(total, weights) {
-    const keys = Object.keys(weights);
-    let sum = keys.reduce((a, k) => a + weights[k], 0);
-    const base = sum > 0 ? weights : Object.fromEntries(keys.map((k) => [k, 1]));
-    sum = sum > 0 ? sum : keys.length;
-    const raw = keys.map((k) => ({ k, x: (base[k] * total) / sum }));
-    const out = Object.fromEntries(raw.map((r) => [r.k, Math.floor(r.x)]));
-    let rest = total - Object.values(out).reduce((a, b) => a + b, 0);
-    raw.sort((a, b) => (b.x - Math.floor(b.x)) - (a.x - Math.floor(a.x)));
-    for (let i = 0; rest > 0; i = (i + 1) % raw.length, rest--) out[raw[i].k] += 1;
-    return out;
-  }
-  function setAll(v) {
-    ref = null;
-    busy = true;
-    KEYS.forEach((k) => { const s = ion(k); if (s && val(k) !== v[k]) s.update({ from: v[k] }); });
-    busy = false;
-    KEYS.forEach((k) => $("#w_" + k).trigger("change"));
-    refresh();
-  }
-  function refresh() {
-    const v = vals(), tot = KEYS.reduce((a, k) => a + v[k], 0);
-    const box = document.getElementById("w-total");
-    if (!box) return;
-    const ok = tot === 100;
-    box.className = "w-total " + (ok ? "ok" : "warn");
-    const reste = 100 - tot;
-    const note = mode === "auto" ? T("w_note_auto")
-      : T("w_note_libre") + (reste > 0 ? " " + T("w_reste").replace("{x}", reste) : "");
-    box.innerHTML = `<b>${T("w_total")} : ${tot} %</b><span>${note}</span>`;
-    KEYS.forEach((k) => {
-      const e = document.getElementById("w-eff-" + k);
-      if (!e) return;
-      const eff = tot > 0 ? (v[k] / tot) * 100 : 0;
-      e.textContent = (mode === "libre" && !ok) ? `${T("w_eff")} : ${eff.toFixed(1).replace(".", document.documentElement.lang === "en" ? "." : ",")} %` : "";
-    });
-    document.getElementById("w-norm").style.display = mode === "libre" ? "" : "none";
-    document.querySelectorAll("#w-mode button").forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
-  }
-  function normalize() { setAll(share(100, vals())); }
-
-  $(document).on("change", KEYS.map((k) => "#w_" + k).join(","), function () {
-    if (busy) return;
-    if (mode === "auto") {
-      const k = this.id.slice(2), v = vals(), others = {};
-      KEYS.filter((o) => o !== k).forEach((o) => { others[o] = v[o]; });
-      if (!ref || ref.key !== k) ref = { key: k, others: { ...others } };
-      const sumOthers = Object.values(others).reduce((a, b) => a + b, 0);
-      if (v[k] + sumOthers !== 100) {
-        const res = share(Math.max(0, 100 - v[k]), ref.others);
-        busy = true;
-        Object.keys(res).forEach((o) => { const s = ion(o); if (s && val(o) !== res[o]) { s.update({ from: res[o] }); $("#w_" + o).trigger("change"); } });
-        busy = false;
-      }
-    } else {
-      // reglage libre : le total ne peut pas depasser 100 % ; le curseur deplace est plafonne
-      const k = this.id.slice(2), v = vals();
-      const autres = KEYS.filter((o) => o !== k).reduce((a, o) => a + v[o], 0);
-      const max = Math.max(0, 100 - autres);
-      if (v[k] > max) {
-        busy = true;
-        ion(k).update({ from: max });
-        busy = false;
-        $("#w_" + k).trigger("change");
-      }
-    }
-    refresh();
-  });
-  $(document).on("click", "#w-mode button", function () {
-    mode = this.dataset.mode; ref = null;
-    if (mode === "auto" && KEYS.reduce((a, k) => a + val(k), 0) !== 100) normalize();
-    refresh();
-  });
-  $(document).on("click", "#w-norm", normalize);
-  $(document).on("click", "#w-reset", () => setAll({ ...DEF }));
-  $(document).on("shiny:sessioninitialized", () => setTimeout(refresh, 300));
-  $(document).on("click", ".lang-switch button", () => setTimeout(refresh, 50));
 })();
 
 // ---------------- Fiche de commentaire au clic sur un graphique ou une carte
@@ -276,7 +140,16 @@
     hide();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
-  $(document).on("click", ".side-link", hide);
+  // sigles cliquables : definition dans la fiche
+  window.sigle = function (txt) {
+    if (!window.GLOSS || !txt) return null;
+    return Object.keys(GLOSS).find((k) => new RegExp("\\b" + k + "\\b").test(txt)) || null;
+  };
+  $(document).on("click", ".abbr", function (e) {
+    e.stopPropagation();
+    const k = this.dataset.abbr, l = document.documentElement.lang === "en" ? "en" : "fr";
+    if (window.GLOSS && GLOSS[k]) showNote(k, GLOSS[k][l], this.closest(".panel, .kpi") || this);
+  });
 
   // cartes Plotly : clic sur un territoire ou un point
   function bindPlotly() {

@@ -405,3 +405,44 @@ def bar_reco_region(sc: dict, theme, lang, height=300):
              dec=1, name=unit, notes=notes)
     o["yAxis"]["title"] = {"text": unit, "style": {"color": K.INK[theme]["muted"]}}
     return o
+
+
+# ---------------------------------------------------------------------------
+# PAGE UNIQUE
+# ---------------------------------------------------------------------------
+def bar_distance(agg, theme, lang, height=260):
+    """Barres verticales : part des batiments par classe de distance au point d'eau fonctionnel."""
+    cles = ["d250", "d500", "d1000", "d2000", "dplus"]
+    vals = [float(agg[f"n_{k}"].sum()) for k in cles]
+    tot = sum(vals)
+    if not tot:
+        return empty(theme, lang)
+    labs = [tr(k, lang) for k in cles]
+    cols = [K.CAT[theme][0], K.STATUS["good"], K.STATUS["warning"], K.STATUS["serious"], K.STATUS["critical"]]
+    nts = N.distance_bar(vals, labs, lang)
+    o = base(theme, "column", height)
+    o["xAxis"]["categories"] = labs
+    o["yAxis"]["labels"]["format"] = "{value} %"
+    o["yAxis"]["max"] = 100
+    o["series"] = [{"name": tr("c_bat", lang), "showInLegend": False,
+                    "data": [note({"y": round(v / tot * 100, 1), "color": c}, nts[i]) for i, (v, c) in enumerate(zip(vals, cols))],
+                    "dataLabels": {"enabled": True, "format": "{point.y:.1f} %",
+                                   "style": {"color": K.INK[theme]["text"], "textOutline": "none", "fontWeight": "500"}}}]
+    o["tooltip"]["pointFormat"] = "<b>{point.y:.1f} %</b>"
+    o["legend"] = {"enabled": False}
+    return o
+
+
+def bar_ouvrages(plan, col, theme, lang, height=300, top=12):
+    """Ouvrages a creer (tout le besoin a l'echeance) par territoire : barres empilees en nombre."""
+    if plan.empty or plan[["n_rehab", "n_pv", "n_pmh"]].sum().sum() == 0:
+        return empty(theme, lang)
+    t = plan.groupby(col)[["n_rehab", "n_pv", "n_pmh", "n_protect"]].sum()
+    t = t.loc[t[["n_rehab", "n_pv", "n_pmh"]].sum(axis=1).sort_values(ascending=False).index].head(top)
+    series = [(tr("s_rehab", lang), t["n_rehab"].values, K.CAT[theme][2]),
+              (tr("s_pv", lang), t["n_pv"].values, K.CAT[theme][0]),
+              (tr("s_pmh", lang), t["n_pmh"].values, K.CAT[theme][1])]
+    nts = N.ouvrages(t, col, lang)
+    o = stacked_bar(t.index, series, theme, lang, max(height, 30 * len(t) + 100), notes={nm: nts for nm, _, _ in series})
+    o["yAxis"]["stackLabels"] = {"enabled": True, "format": "{total:,.0f}", "style": {"color": K.INK[theme]["text"], "textOutline": "none"}}
+    return o

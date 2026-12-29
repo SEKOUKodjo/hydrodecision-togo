@@ -33,29 +33,23 @@ Les fonds de carte (Clair, Sombre, Satellite, OSM) se chargent depuis internet e
 (CARTO GL, Esri World Imagery, OpenStreetMap). L'option **Sans fond** fonctionne hors ligne. Pour changer le fond
 proposé par défaut : variable d'environnement `HYDRO_FOND=clair|sombre|sat|osm|aucun`.
 
-## Onglets
+## Une seule page
 
-| Onglet | Objectif du document « Le problème » | Contenu |
-|---|---|---|
-| **Accueil** | Synthèse | Bâtiments recensés, points d'eau, **part des bâtiments couverts**, bâtiments non couverts, cantons critiques ; couverture par territoire, composition du parc, carte |
-| **État du parc & fonctionnalité** | Obj. 1 et 2 | Carte des points d'eau, types par région, **PEA à remettre en état** (alerte, état par territoire, équipement manquant), maîtrise d'ouvrage, **projet COSO** (usages, coûts réels) |
-| **Couverture des bâtiments** | Obj. 3 | Part des bâtiments couverts, bâtiments non couverts, distance moyenne au point d'eau, bâtiments par point d'eau ; région, préfecture, commune ou canton |
-| **Inondation et pollution** | Obj. 4 | Grille de risque d'inondation (FRI, 1 km) croisée avec les ouvrages : l'inondation est traitée comme un **facteur de pollution des points d'eau** ; points d'eau exposés à la pollution par région |
-| **Priorités territoriales** | Régions et cantons prioritaires | Score de priorité pondérable (5 critères), carte et classement des cantons |
-| **Recommandations** | Obj. 5 | Page **figée**, calculée à l'avance : 3 budgets (10, 30, 50 milliards FCFA) et le besoin total, échéances 2028 et 2030 ; réparer les PEA, construire forages solaires et pompes manuelles là où les bâtiments ne sont pas couverts, protéger contre la pollution par les crues, entretenir ; comparaison des scénarios, cantons à traiter, hypothèses et coûts. Un bouton « Recommandations » y mène depuis chaque onglet |
+Le tableau de bord tient sur **une page**, sans onglets :
 
-Chaque onglet a un bouton **Détails** : contexte, méthode, constats calculés en direct et limites.
-Le bandeau du ministère reste **figé** en haut de l'écran. Le bouton **Filtres** du bandeau (après la langue et le thème)
-ouvre le panneau **Région / Préfecture / Commune** (listes liées) et **date d'estimation**, qui s'appliquent à tous
-les onglets ; un point orange signale un filtre actif. Un maire peut ainsi consulter le besoin de sa commune.
-
-Les graphiques utilisent **Highcharts** (anneaux, camemberts, barres) : un clic sur une modalité de la légende la masque,
-et un clic sur un élément (barre, part d'anneau, territoire de la carte) affiche une courte fiche de commentaire chiffré
-(module `notes.py`), placée à côté du graphique sans en cacher les libellés.
-Les cartes restent en Plotly (MapLibre) et ne peuvent pas être déplacées au-delà des environs du Togo.
-
-> **Licence Highcharts :** gratuite pour un usage personnel, scolaire ou non commercial. Un déploiement officiel par
-> un ministère ou un organisme peut nécessiter une licence (www.highcharts.com/license).
+- **À gauche, 5 indicateurs clés** : part des bâtiments couverts, distance moyenne au point d'eau, points d'eau potable,
+  **PEA à remettre en état** (fond rouge d'alerte, détail par région), points d'eau exposés à la pollution par les crues.
+- **Au centre, 3 graphiques** : couverture des bâtiments par territoire, bâtiments selon la distance au point d'eau,
+  **ouvrages à créer d'ici 2030** en nombre (PEA à réparer, forages solaires, PMH neuves).
+- **À droite, une seule carte** (couverture ou distance moyenne), avec les **filtres posés sur la carte** (région,
+  préfecture, commune) et les cantons critiques entourés de rouge. Un clic sur un territoire affiche sa fiche : tous les
+  indicateurs clés, la priorité et les ouvrages à créer.
+- **En bas, le tableau des cantons prioritaires** (critiques puis élevés) avec les ouvrages à créer.
+- **Priorités et recommandations figées** : poids 40/25/15/10/10, tout le besoin d'ici 2030 hors Grand Lomé, en nombre
+  d'ouvrages (pas de montant ni de scénario).
+- **Sigles cliquables** (PEA, PMH, BF, COSO, TdE, FRI, EPE) : un clic affiche leur définition, y compris dans la légende.
+- **Détails** : la méthodologie de A à Z (données, transformations, modalités, calcul des indicateurs, seuils,
+  priorité, ouvrages à créer, limites, sigles).
 
 ## Normes retenues
 
@@ -138,12 +132,11 @@ Le journal complet du traitement est enregistré dans `data/processed/meta.json`
 
 ```
 hydrodecision_togo/
-├── app.py            # interface + serveur Shiny
-├── data.py           # chargement, agrégations, score de priorité, simulation
+├── app.py            # page unique : interface + serveur Shiny
+├── data.py           # chargement, agrégations, score de priorité, ouvrages à créer
 ├── charts.py         # graphiques Highcharts (thème clair / sombre)
 ├── maps.py           # cartes Plotly / MapLibre
-├── report.py         # textes des recommandations et coûts unitaires
-├── details.py        # contenu des fenêtres « Détails » (FR / EN)
+├── methodo.py        # fenêtre « Détails » : méthodologie de A à Z (FR / EN)
 ├── i18n.py           # traductions
 ├── config.py         # ministère, normes, coûts unitaires, palette
 ├── data_prep.py      # pipeline de traitement (données brutes -> parquet)

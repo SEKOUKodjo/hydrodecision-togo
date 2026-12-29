@@ -378,3 +378,70 @@ def reco_parts(sc: dict, keys, lang):
                     f"{money(v, lang)} ({pc(v / tot * 100, lang)} du total) : {txt[k][0]}." if fr(lang)
                     else f"{money(v, lang)} ({pc(v / tot * 100, lang)} of total): {txt[k][1]}."))
     return out
+
+
+# ---------------------------------------------------------------------------
+# Page unique : fiche complete d'un territoire (carte) et definitions des sigles
+# ---------------------------------------------------------------------------
+def _v(r, k, d=0):
+    v = r.get(k, d)
+    return d if v is None or (isinstance(v, float) and np.isnan(v)) else v
+
+
+def fiche(r, lang) -> str:
+    """Tous les indicateurs cles d'un territoire, en une fiche (HTML court)."""
+    if pd.isna(r.get("taux_couv")):
+        return "Aucun bâtiment recensé." if fr(lang) else "No mapped building."
+    F = fr(lang)
+    L = []
+    L.append((f"<b>{pc(r['taux_couv'], lang)}</b> des {n0(r['n_bat'])} bâtiments couverts ; " if F else
+              f"<b>{pc(r['taux_couv'], lang)}</b> of the {n0(r['n_bat'])} buildings covered; ")
+             + (f"{n0(_v(r, 'bat_non_couv'))} sans point d'eau à distance." if F else f"{n0(_v(r, 'bat_non_couv'))} without a water point within reach."))
+    L.append((f"Distance moyenne au point d'eau : <b>{n0(_v(r, 'dist_moy'))} m</b> ; {n0(_v(r, 'n_eau'))} points d'eau potable." if F else
+              f"Mean distance to a water point: <b>{n0(_v(r, 'dist_moy'))} m</b>; {n0(_v(r, 'n_eau'))} drinking water points."))
+    L.append((f"PEA à remettre en état : {n0(_v(r, 'n_pea_nonfonct'))} ; points d'eau exposés à la pollution : {n0(_v(r, 'n_exposes'))}." if F else
+              f"Stand-alone posts to restore: {n0(_v(r, 'n_pea_nonfonct'))}; water points exposed to pollution: {n0(_v(r, 'n_exposes'))}."))
+    if "classe" in r and isinstance(r.get("classe"), str) and r.get("classe") not in ("", "nan"):
+        L.append((f"Priorité <b>{r['classe'].lower()}</b> (rang {int(r['rang'])}, score {f'{r["score"]:.0f}'})." if F else
+                  f"<b>{mod(r['classe'], lang).lower()}</b> priority (rank {int(r['rang'])}, score {r['score']:.0f})."))
+    elif _v(r, "n_crit", None) is not None:
+        L.append((f"Cantons critiques : <b>{n0(_v(r, 'n_crit'))}</b>." if F else f"Critical cantons: <b>{n0(_v(r, 'n_crit'))}</b>."))
+    ouv = [_v(r, k) for k in ("n_rehab", "n_pv", "n_pmh", "n_protect")]
+    if sum(ouv) > 0:
+        L.append((f"À créer d'ici 2030 : {n0(ouv[0])} PEA à réparer, {n0(ouv[1])} forages solaires, {n0(ouv[2])} PMH, "
+                  f"{n0(ouv[3])} points à protéger" if F else
+                  f"To create by 2030: {n0(ouv[0])} posts to repair, {n0(ouv[1])} solar boreholes, {n0(ouv[2])} handpumps, "
+                  f"{n0(ouv[3])} points to protect")
+                 + ((f" (ensemble « {r['unite_nom']} », contour commun)." if F else f" (group “{r['unite_nom']}”, shared boundary).")
+                    if bool(_v(r, "partage", False)) else "."))
+    elif r.get("grand_lome") or r.get("pref_key") in ("GOLFE", "AGOE NYIVE"):
+        L.append("Grand Lomé : hors recommandations (branchements TdE absents des données)." if F else
+                 "Greater Lomé: outside recommendations (TdE connections missing from the data).")
+    if _v(r, "pop_ref", None):
+        L.append((f"Pour information : {n0(r['pop_ref'])} habitants estimés." if F else f"For information: {n0(r['pop_ref'])} estimated inhabitants."))
+    if bool(_v(r, "bat_estime", False)):
+        L.append("Bâtiments estimés (contour partagé ou absent)." if F else "Estimated buildings (shared or missing boundary).")
+    return "<br>".join(L)
+
+
+def distance_bar(vals, labels, lang):
+    tot = sum(vals) or 1
+    out = []
+    for i, (v, lab) in enumerate(zip(vals, labels)):
+        cum = sum(vals[:i + 1]) / tot * 100
+        out.append((lab, (f"{n0(v)} bâtiments ({pc(v / tot * 100, lang)}). Au total, {pc(cum, lang)} des bâtiments sont à cette "
+                          f"distance ou moins d'un point d'eau fonctionnel." if fr(lang) else
+                          f"{n0(v)} buildings ({pc(v / tot * 100, lang)}). In all, {pc(cum, lang)} of buildings are this close "
+                          f"or closer to a functional water point.")))
+    return out
+
+
+def ouvrages(t: pd.DataFrame, col, lang):
+    out = []
+    for terr, r in t.iterrows():
+        txt = (f"{n0(r['n_rehab'])} PEA à réparer, {n0(r['n_pv'])} forages solaires, {n0(r['n_pmh'])} PMH neuves et "
+               f"{n0(r['n_protect'])} points d'eau à protéger d'ici 2030." if fr(lang) else
+               f"{n0(r['n_rehab'])} posts to repair, {n0(r['n_pv'])} solar boreholes, {n0(r['n_pmh'])} new handpumps and "
+               f"{n0(r['n_protect'])} water points to protect by 2030.")
+        out.append((str(terr), txt))
+    return out

@@ -91,6 +91,23 @@ T: dict[str, tuple[str, str]] = {
                "Filters do not apply to this page."),
     "r_hyp": ("Hypothèses et coûts unitaires", "Assumptions and unit costs"),
     "btn_reco": ("Recommandations", "Recommendations"),
+    "t_page": ("HydroDecision Togo : accès à l'eau potable", "HydroDecision Togo: drinking water access"),
+    "plein_ecran": ("Plein écran", "Full screen"),
+    "k_points_fonct": ("Points d'eau potable", "Drinking water points"),
+    "k_exposes_pct": ("des points d'eau", "of water points"),
+    "g_distance": ("Bâtiments selon la distance au point d'eau", "Buildings by distance to a water point"),
+    "g_ouvrages": ("Ouvrages à créer d'ici 2030", "Facilities to create by 2030"),
+    "g_carte_unique": ("Carte de l'accès à l'eau", "Water access map"),
+    "g_critiques": ("Cantons prioritaires et ouvrages à créer", "Priority cantons and facilities to create"),
+    "m_couv": ("Couverture", "Coverage"), "m_dist": ("Distance", "Distance"),
+    "s_rehab": ("PEA à réparer", "Posts to repair"), "s_pv": ("Forages solaires", "Solar boreholes"),
+    "s_pmh": ("PMH neuves", "New handpumps"), "s_protect": ("Points d'eau à protéger", "Water points to protect"),
+    "c_protect2": ("À protéger", "To protect"), "c_couv2": ("Couverts", "Covered"),
+    "contour_crit": ("Contour rouge : canton critique", "Red outline: critical canton"),
+    "plan_note": ("Tout le besoin d'ici 2030, hors Grand Lomé (desservi surtout par les branchements TdE, absents des données). "
+                  "Poids de l'indice de priorité figés : 40 / 25 / 15 / 10 / 10.",
+                  "Full need by 2030, excluding Greater Lomé (mainly served by TdE connections, missing from the data). "
+                  "Fixed priority weights: 40 / 25 / 15 / 10 / 10."),
     "k_bat_nc_prio": ("Bâtiments non couverts dans les cantons critiques", "Uncovered buildings in critical cantons"),
     "k_bat_point": ("Bâtiments par point d'eau fonctionnel", "Buildings per functional water point"),
     "couverts": ("Couverts", "Covered"), "non_couverts": ("Non couverts", "Not covered"),
@@ -270,6 +287,34 @@ def tr(k: str, lang: str = "fr", **kw) -> str:
 def cat(code: str, lang: str) -> str:
     v = CAT_LABEL.get(code, (code, code))
     return v[0] if lang == "fr" else v[1]
+
+
+# Sigles : definition affichee au clic (graphiques, legendes, indicateurs, tableaux)
+GLOSSAIRE = {
+    "PEA": ("Poste d'eau autonome : forage équipé d'une pompe (souvent solaire), d'un réservoir et de robinets. "
+            "Il est à remettre en état s'il lui manque la pompe, le réservoir ou les deux.",
+            "Stand-alone water post: borehole fitted with a pump (often solar), a tank and taps. "
+            "It needs restoring if the pump, the tank or both are missing."),
+    "PMH": ("Pompe à motricité humaine : pompe manuelle sur forage ou puits, actionnée à la main ou au pied ; "
+            "la norme nationale lui attribue 250 habitants.",
+            "Handpump: manual pump on a borehole or well, operated by hand or foot; the national standard assigns it 250 people."),
+    "BF": ("Borne-fontaine : point d'eau à robinets raccordé à un réseau (TdE ou adduction villageoise).",
+           "Standpipe: tap stand connected to a network (TdE or village supply)."),
+    "COSO": ("Projet COSO : projet de la Banque mondiale qui a construit 218 forages photovoltaïques (pompe solaire, réservoir, bornes).",
+             "COSO project: World Bank project that built 218 solar boreholes (solar pump, tank, taps)."),
+    "TdE": ("Togolaise des Eaux : société nationale de distribution d'eau potable en ville (réseau et branchements privés).",
+            "Togolaise des Eaux: national urban water utility (network and private connections)."),
+    "FRI": ("Flood Risk Index : indice de risque d'inondation sur une grille de 1 km × 1 km. Au-delà de 0,025, le point d'eau est "
+            "exposé à la pollution par les crues.",
+            "Flood Risk Index on a 1 km × 1 km grid. Above 0.025, the water point is exposed to flood pollution."),
+    "EPE": ("Équivalent point d'eau : unité de la norme nationale, 1 EPE pour 250 habitants.",
+            "Water point equivalent: unit of the national standard, 1 WPE per 250 people."),
+}
+
+
+def abbr(sigle: str) -> str:
+    """Sigle cliquable (definition dans la fiche)."""
+    return f"<span class='abbr' data-abbr='{sigle}'>{sigle}</span>"
 
 
 def mod(v: str, lang: str) -> str:

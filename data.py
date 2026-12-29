@@ -84,6 +84,38 @@ BATI_GRILLE = pd.read_parquet(DIR / "batiments_grille.parquet")
 # Recommandations figees (prep_recommandations.py)
 RECO = json.load(open(DIR / "recommandations.json", encoding="utf-8"))
 RECO_CANTONS = pd.read_parquet(DIR / "recommandations_cantons.parquet")
+RECO_HORIZON = max(K.RECO_HORIZONS)
+_U = json.load(open(DIR / "batiments_unites.json", encoding="utf-8"))
+UNITE_DE_CANTON = {m: u for u, ms in _U["membres"].items() for m in ms}
+RECO_COLS = ["n_rehab", "n_pv", "n_pmh", "n_protect"]
+# plan complet (tout le besoin a l'echeance), une ligne par unite de traitement
+PLAN = RECO_CANTONS[RECO_CANTONS["horizon"] == RECO_HORIZON].copy()
+PLAN["pref_key"] = PLAN["membres"].str.split("|").str[0]
+PLAN["partage"] = PLAN["membres"].str.count(r"\|") > 1
+
+
+def plan_filtre(region=None, pref=None, commune=None) -> pd.DataFrame:
+    d = PLAN
+    if region:
+        d = d[d["region"] == region]
+    if pref:
+        d = d[d["pref_key"] == pref]
+    if commune:
+        cids = set(CANTONS.loc[CANTONS["commune_key"] == commune, "cid"])
+        d = d[d["membres"].map(lambda m: any(f"{a}|{b}" in cids for a, b in zip(m.split("|")[::2], m.split("|")[1::2])))]
+    return d
+
+
+def plan_par(level: str) -> pd.DataFrame:
+    """Ouvrages a creer (tout le besoin a l'echeance) par territoire ; level in region|prefecture|canton.
+    Au niveau canton, un canton qui partage son contour recoit les valeurs de son unite (signalees)."""
+    if level == "canton":
+        u = pd.Series(UNITE_DE_CANTON)
+        d = PLAN.set_index("cid")[RECO_COLS + ["canton", "partage"]].rename(columns={"canton": "unite_nom"})
+        out = pd.DataFrame({"cid": u.index, "unite": u.values}).join(d, on="unite")
+        return out.set_index("cid")
+    key = "region" if level == "region" else "pref_key"
+    return PLAN.groupby(key)[RECO_COLS].sum()
 # commune de chaque ouvrage (via son canton) et libelles des communes
 _c2com = CANTONS.set_index(["pref_key", "canton_key"])["commune_key"].to_dict()
 POINTS["commune_key"] = [_c2com.get((p, c)) for p, c in zip(POINTS["pref_key"], POINTS["canton_key"])]

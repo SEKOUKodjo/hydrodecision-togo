@@ -335,3 +335,62 @@ ul.hyp { margin: 4px 0 14px 18px; padding: 0; font-size: 13px; line-height: 1.5;
 .reco-bar .shiny-options-group label, .reco-bar .radio-inline { font-weight: 500 !important; margin-right: 14px; }
 @media (max-width: 900px) { .reco-bar .sim-main { display: block; } }
 .tbl-compare td:first-child { white-space: nowrap; }
+
+/* =========================================================================
+   Page unique
+   ========================================================================= */
+.main.main-one { margin-left: 0; }
+.main-one .content { max-width: 1800px; margin: 0 auto; }
+.tc-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.tc-logo { height: 44px; width: auto; border-radius: 8px; background: #fff; }
+.btn-fs { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); display: grid; place-items: center; cursor: pointer; }
+.btn-fs svg { width: 16px; height: 16px; fill: var(--text); }
+.one-page { display: grid; grid-template-columns: minmax(250px, 290px) minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-areas: "kpi mid map" "tab tab map"; gap: 16px; align-items: start; }
+.op-kpi { grid-area: kpi; } .op-mid { grid-area: mid; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.op-map { grid-area: map; position: sticky; top: calc(var(--top-h) + 14px); }
+.op-tab { grid-area: tab; min-width: 0; }
+.op-kpi .kpi { min-height: 92px; }
+.op-kpi .kpi-sub { line-height: 1.45; }
+
+/* carte et filtres poses sur la carte */
+.map-wrap { position: relative; }
+.map-overlay { position: absolute; inset: 10px 10px auto 10px; display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 10px; pointer-events: none; z-index: 5; }
+.map-filters, .map-mode { pointer-events: auto; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(4px);
+  border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+.map-filters { padding: 10px 12px 4px; width: 210px; }
+.map-filters .form-group { margin: 0 0 8px; width: 100% !important; }
+.map-filters label { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+.map-filters .selectize-input, .map-filters select { font-size: 12.5px; min-height: 30px; padding-top: 4px; padding-bottom: 4px; }
+.mf-title { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12.5px; margin-bottom: 8px; color: var(--text); }
+.mf-title svg { width: 13px; height: 13px; fill: var(--primary); }
+.mf-reset { margin-left: auto !important; border: 0 !important; background: transparent !important; padding: 2px 4px !important; line-height: 1 !important; }
+.mf-reset svg { fill: var(--muted); width: 13px; height: 13px; }
+.map-mode { padding: 6px 10px; }
+.map-mode .form-group { margin: 0; }
+.map-mode .shiny-options-group { display: flex; gap: 2px; }
+.map-mode .form-check-inline { margin: 0 6px 0 0; font-size: 12.5px; font-weight: 600; }
+.op-map .card-head .shiny-options-group { gap: 2px; }
+.op-map .card-head .form-check-inline { font-size: 11.5px; }
+.crit-line { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid #dc3c3d; margin: 0 6px 3px 2px; vertical-align: middle; }
+.op-map .map-note { margin: 6px 2px 0; }
+
+/* sigles cliquables */
+.abbr { border-bottom: 1px dotted currentColor; cursor: help; }
+.kpi-alert .abbr { border-bottom-color: #fff; }
+
+/* methodologie */
+.modal-xl .modal-body { font-size: 13.5px; line-height: 1.55; }
+.tbl-methodo td, .tbl-methodo th { white-space: normal !important; vertical-align: top; }
+.tbl-methodo { margin-bottom: 8px; }
+
+@media (max-width: 1250px) {
+  .one-page { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); grid-template-areas: "kpi mid" "map map" "tab tab"; }
+  .op-map { position: static; }
+}
+@media (max-width: 760px) {
+  .one-page { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kpi" "mid" "map" "tab"; }
+  .map-overlay { position: static; flex-direction: column; margin-bottom: 8px; }
+  .map-filters { width: 100%; }
+}

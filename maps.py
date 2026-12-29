@@ -49,10 +49,13 @@ def empty(theme, lang, height=300):
     return base(fig, theme, height, legend=False)
 
 
-def map_style(fig, basemap, theme, height, zoom=5.75, center=None):
+def map_style(fig, basemap, theme, height, zoom=5.75, center=None, decalage_px=0):
     styles = {"clair": "carto-positron", "sombre": "carto-darkmatter", "osm": "open-street-map", "aucun": "white-bg"}
+    c = dict(center or CENTER)
+    if decalage_px:  # decale le territoire vers la droite (panneau de filtres pose a gauche de la carte)
+        c["lon"] = c["lon"] - decalage_px * 360 / (512 * 2 ** zoom)
     # la carte ne peut pas sortir des environs du Togo
-    layout = dict(center=center or CENTER, zoom=zoom, bounds=dict(west=-1.6, east=3.4, south=5.2, north=11.9))
+    layout = dict(center=c, zoom=zoom, bounds=dict(west=-5.5, east=4.5, south=4.6, north=12.4))
     if basemap == "sat":
         layout.update(style="white-bg", layers=[dict(
             below="traces", sourcetype="raster", sourceattribution="Esri World Imagery",
@@ -91,7 +94,7 @@ def zoom_for(region, pref, commune=None):
 
 def choropleth(agg: pd.DataFrame, level: str, value: str, label: str, theme, lang, basemap,
                height=480, scale="seq", region=None, pref=None, extra_traces=None, cmin=None, cmax=None,
-               hover_fmt=":,.0f", commune=None, note="territoire"):
+               hover_fmt=":,.0f", commune=None, note="territoire", decalage_px=0):
     geo_level = "canton" if level in ("canton", "commune") else level
     d = agg.dropna(subset=[value])
     if d.empty:
@@ -106,7 +109,7 @@ def choropleth(agg: pd.DataFrame, level: str, value: str, label: str, theme, lan
     zmin = cmin if cmin is not None else float(np.nanpercentile(d[value], 2))
     zmax = cmax if cmax is not None else float(np.nanpercentile(d[value], 98))
     line_col = "rgba(255,255,255,0.7)" if theme == "light" else "rgba(10,10,10,0.6)"
-    fn = {"territoire": N.territoire, "priorite": N.priorite, "risque": N.risque_canton}.get(note)
+    fn = {"territoire": N.territoire, "priorite": N.priorite, "risque": N.risque_canton, "fiche": N.fiche}.get(note)
     textes = [N.accord(fn(r, lang)) for _, r in d.iterrows()] if fn else None
     fig = go.Figure(go.Choroplethmap(
         text=textes,
@@ -121,7 +124,7 @@ def choropleth(agg: pd.DataFrame, level: str, value: str, label: str, theme, lan
     for t in extra_traces or []:
         fig.add_trace(t)
     zoom, center = zoom_for(region, pref, commune)
-    return map_style(fig, basemap, theme, height, zoom, center)
+    return map_style(fig, basemap, theme, height, zoom, center, decalage_px)
 
 
 def points_layers(pts: pd.DataFrame, theme, lang, groups=(0, 1, 2), size=5, only_exposed=False):
@@ -175,3 +178,13 @@ def map_risque(agg_c, pts, theme, lang, basemap, region, pref, show_cells=True, 
     fig = choropleth(d, "canton", "fri_aff", tr("i_fri", lang), theme, lang, basemap, height, scale="seq",
                      region=region, pref=pref, extra_traces=extra, hover_fmt=":.4f", commune=commune, note="risque")
     return fig
+
+
+def contour_critiques(cids, lang):
+    """Contour rouge des cantons critiques (sans remplissage, sans infobulle)."""
+    if not len(cids):
+        return []
+    return [go.Choroplethmap(geojson=D.GEO["canton"], locations=list(cids), z=[1] * len(cids), featureidkey="id",
+                             colorscale=[[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0)"]], showscale=False,
+                             marker=dict(line=dict(width=2.2, color=K.STATUS["critical"])), hoverinfo="skip",
+                             name=tr("contour_crit", lang), showlegend=False)]
