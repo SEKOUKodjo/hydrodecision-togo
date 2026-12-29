@@ -167,3 +167,23 @@
   }
   $(document).on("shiny:value", () => { setTimeout(bindPlotly, 300); setTimeout(bindPlotly, 1200); });
 })();
+
+// ---------------- Page unique : la carte prend la hauteur des colonnes de gauche et du centre
+(function () {
+  function egaliser() {
+    const mid = document.querySelector(".op-mid"), card = document.querySelector(".op-map");
+    const gd = document.querySelector("#carte .js-plotly-plot");
+    if (!mid || !card || !gd || !window.Plotly) return;
+    if (getComputedStyle(document.querySelector(".one-page")).gridTemplateAreas.indexOf("map map") >= 0) {
+      if (gd.layout.height !== 640) Plotly.relayout(gd, { height: 640 });
+      return;
+    }
+    const autres = card.getBoundingClientRect().height - gd.getBoundingClientRect().height;
+    const h = Math.max(520, Math.round(mid.getBoundingClientRect().height - autres));
+    if (Math.abs((gd.layout.height || 0) - h) > 4) Plotly.relayout(gd, { height: h });
+  }
+  let t = null;
+  const plus_tard = () => { clearTimeout(t); t = setTimeout(egaliser, 250); };
+  $(document).on("shiny:value", plus_tard);
+  window.addEventListener("resize", plus_tard);
+})();

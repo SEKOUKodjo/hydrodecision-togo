@@ -343,19 +343,19 @@ def server(input, output, session):
     def g_couv():
         r, p, c = flt()
         a = D.aggregate(niveau(), r, p, commune=c).sort_values("taux_couv").head(15)
-        return hc(C.bar_desserte(a, theme.get(), lang.get(), height=max(220, 32 * len(a) + 50)), lang.get())
+        return hc(C.bar_desserte(a, theme.get(), lang.get(), height=max(200, min(22 * len(a) + 55, 300))), lang.get())
 
     @render.ui
     def g_dist():
         r, p, c = flt()
-        return hc(C.bar_distance(D.filt_cantons(r, p, commune=c), theme.get(), lang.get(), height=250), lang.get())
+        return hc(C.bar_distance(D.filt_cantons(r, p, commune=c), theme.get(), lang.get(), height=215), lang.get())
 
     @render.ui
     def g_ouv():
         r, p, c = flt()
         d = D.plan_filtre(r, p, c)
         col = "canton" if (p or c) else "prefecture" if r else "region"
-        return hc(C.bar_ouvrages(d, col, theme.get(), lang.get(), height=280), lang.get())
+        return hc(C.bar_ouvrages(d, col, theme.get(), lang.get(), height=245), lang.get())
 
     # ---------------- carte
     @render.ui
@@ -394,16 +394,19 @@ def server(input, output, session):
         lg = lang.get(); r, p, c = flt()
         d = D.plan_filtre(r, p, c)
         d = d[d["classe"].isin(["Critique", "Élevée"])].sort_values("rang")
-        cv = D.aggregate("canton").set_index("cid")["taux_couv"]
-        d = d.assign(couv=[cv.get("|".join(m.split("|")[:2]), np.nan) for m in d["membres"]],
+        ag = D.aggregate("canton").set_index("cid")
+        first = ["|".join(m.split("|")[:2]) for m in d["membres"]]
+        d = d.assign(couv=[ag["taux_couv"].get(f, np.nan) for f in first],
+                     nc=[sum(ag["bat_non_couv"].get("|".join(m.split("|")[i:i + 2]), 0) for i in range(0, len(m.split("|")), 2)) for m in d["membres"]],
+                     dist=[ag["dist_moy"].get(f, np.nan) for f in first],
                      rang_txt=[str(i + 1) for i in range(len(d))])
         if d.empty:
             return ui.div({"class": "empty"}, "Aucun canton critique ou prioritaire dans ce territoire." if lg == "fr"
                           else "No critical or high-priority canton in this area.")
-        cols = [("rang_txt", "#", ""), ("canton", "c_canton", ""), ("prefecture", "c_pref", ""), ("classe", "c_classe", ""),
-                ("couv", "c_couv2", "pct"), ("n_rehab", "s_rehab", "int"), ("n_pv", "s_pv", "int"), ("n_pmh", "s_pmh", "int"),
-                ("n_protect", "c_protect2", "int")]
-        h = html_table(d, cols, lg, max_rows=60, badge_col="classe", height=330)
+        cols = [("rang_txt", "#", ""), ("canton", "c_canton", ""), ("prefecture", "c_pref", ""), ("region", "c_region", ""),
+                ("classe", "c_classe", ""), ("couv", "c_couv2", "pct"), ("nc", "c_bat_nc", "int"), ("dist", "c_dist", "int"),
+                ("n_rehab", "s_rehab", "int"), ("n_pv", "s_pv", "int"), ("n_pmh", "s_pmh", "int"), ("n_protect", "c_protect2", "int")]
+        h = html_table(d, cols, lg, max_rows=60, badge_col="classe", height=360)
         return ui.HTML(ab(str(h)))
 
 

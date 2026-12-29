@@ -443,6 +443,6 @@ def bar_ouvrages(plan, col, theme, lang, height=300, top=12):
               (tr("s_pv", lang), t["n_pv"].values, K.CAT[theme][0]),
               (tr("s_pmh", lang), t["n_pmh"].values, K.CAT[theme][1])]
     nts = N.ouvrages(t, col, lang)
-    o = stacked_bar(t.index, series, theme, lang, max(height, 30 * len(t) + 100), notes={nm: nts for nm, _, _ in series})
+    o = stacked_bar(t.index, series, theme, lang, min(max(height, 21 * len(t) + 95), 340), notes={nm: nts for nm, _, _ in series})
     o["yAxis"]["stackLabels"] = {"enabled": True, "format": "{total:,.0f}", "style": {"color": K.INK[theme]["text"], "textOutline": "none"}}
     return o
