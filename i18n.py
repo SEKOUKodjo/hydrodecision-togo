@@ -113,6 +113,7 @@ T: dict[str, tuple[str, str]] = {
     "kc_points": ("Points d'eau potable", "Drinking water points"),
     "kc_pea": ("PEA à remettre en état", "PEA to restore"),
     "kc_expo": ("Points d'eau exposés à la pollution", "Water points exposed to pollution"),
+    "g_mini_crit": ("Cantons critiques", "Critical cantons"), "voir_tout": ("voir tout", "see all"),
     "k_bat_nc_prio": ("Bâtiments non couverts dans les cantons critiques", "Uncovered buildings in critical cantons"),
     "k_bat_point": ("Bâtiments par point d'eau fonctionnel", "Buildings per functional water point"),
     "couverts": ("Couverts", "Covered"), "non_couverts": ("Non couverts", "Not covered"),

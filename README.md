@@ -40,15 +40,17 @@ Le tableau de bord tient **en entier dans l'écran** (touche F11 ou bouton plein
 à 1920 × 1080 :
 
 - **En-tête** : « HydroDecision Togo : accès à l'eau potable », langue FR/EN, thème clair ou sombre, Détails, plein écran.
-- **À gauche, 5 indicateurs clés** (chiffre et libellé court) : bâtiments couverts, distance moyenne au point d'eau,
-  points d'eau potable, **PEA à remettre en état** (fond rouge d'alerte), points d'eau exposés à la pollution.
+- **À gauche, colonne étroite** : 5 indicateurs clés (chiffre et libellé court) : bâtiments couverts, distance moyenne au point d'eau,
+  points d'eau potable, **PEA à remettre en état** (fond rouge d'alerte), points d'eau exposés à la pollution ; dessous,
+  les **10 premiers cantons critiques** du territoire filtré (« voir tout » ouvre le tableau complet).
 - **Au centre, 3 graphiques** qui remplissent leur panneau : couverture des bâtiments par territoire, bâtiments selon
   la distance au point d'eau, **ouvrages à créer d'ici 2030** en nombre.
 - **À droite, une seule carte** (couverture ou distance moyenne) qui montre tout le Togo, avec les **filtres posés sur
   la carte** et les cantons critiques entourés de rouge. Un clic sur un territoire affiche sa fiche.
 - **Sigles cliquables** (PEA, PMH, BF, COSO, TdE, FRI, EPE) : un clic affiche leur définition, y compris dans la légende.
-- **Détails**, en trois volets : les **cantons prioritaires et ouvrages à créer**, les **critères de priorité**
-  (poids figés 40/25/15/10/10) et la **méthodologie** de A à Z avec les sources.
+- **Détails**, en trois volets : le **résumé** des résultats (chiffres clés, tableau par région, constats), la
+  **méthodologie** de A à Z avec les sources, puis les **priorités et recommandations** (critères, poids figés
+  40/25/15/10/10, tableau des cantons prioritaires et des ouvrages à créer).
 
 ## Normes retenues
 

@@ -151,7 +151,11 @@ map_tools = ui.div(
 
 page = ui.div(
     {"class": "one-page"},
-    ui.div({"class": "op-kpi"}, ui.output_ui("kpis")),
+    ui.div({"class": "op-kpi"}, ui.output_ui("kpis"),
+           ui.div({"class": "panel mini-crit"},
+                  ui.div({"class": "card-head"}, ui.h3(L("g_mini_crit")),
+                         ui.tags.a({"href": "#", "class": "voir-tout", "data-volet": "prio"}, L("voir_tout"))),
+                  ui.output_ui("mini_crit"))),
     ui.div({"class": "op-mid"},
            card("g_desserte_region", ui.output_ui("g_couv")),
            card("g_distance", ui.output_ui("g_dist")),
@@ -293,14 +297,15 @@ def server(input, output, session):
     @reactive.event(input.btn_details)
     def _details():
         lg = lang.get()
-        lab = (("Cantons prioritaires", "Critères de priorité", "Méthodologie") if lg == "fr" else
-               ("Priority cantons", "Priority criteria", "Methodology"))
+        lab = (("Résumé", "Méthodologie", "Priorités et recommandations") if lg == "fr" else
+               ("Summary", "Methodology", "Priorities and recommendations"))
         onglets = ("<div class='dt-tabs'>" + "".join(f"<button type='button' data-volet='{k}' class='{'on' if i == 0 else ''}'>{t}</button>"
-                                                     for i, (k, t) in enumerate(zip(("cantons", "criteres", "methodo"), lab))) + "</div>")
-        v1 = (f"<div class='dt-volet' data-volet='cantons'><p class='map-note'>{territoire(lg)} · {tr('plan_note', lg)}</p>"
+                                                     for i, (k, t) in enumerate(zip(("resume", "methodo", "prio"), lab))) + "</div>")
+        v1 = f"<div class='dt-volet' data-volet='resume'>{methodo.resume(lg)}</div>"
+        v2 = f"<div class='dt-volet' data-volet='methodo' style='display:none'>{methodo.build(lg)}<p class='map-note'>{tr('src_note', lg)}</p></div>"
+        v3 = (f"<div class='dt-volet' data-volet='prio' style='display:none'>{methodo.criteres(lg)}"
+              f"<h5 class='dt-h'>{tr('g_critiques', lg)} : {territoire(lg)}</h5><p class='map-note'>{tr('plan_note', lg)}</p>"
               + tab_crit() + "</div>")
-        v2 = f"<div class='dt-volet' data-volet='criteres' style='display:none'>{methodo.criteres(lg)}</div>"
-        v3 = f"<div class='dt-volet' data-volet='methodo' style='display:none'>{methodo.build(lg)}<p class='map-note'>{tr('src_note', lg)}</p></div>"
         ui.modal_show(ui.modal(ui.HTML(onglets + v1 + v2 + v3),
                                title=("Détails" if lg == "fr" else "Details"),
                                size="xl", easy_close=True, footer=ui.modal_button(tr("close", lg))))
@@ -378,6 +383,22 @@ def server(input, output, session):
                            hover_fmt=":.1f" if v == "taux_couv" else ":,.0f", note="fiche", extra_traces=extra,
                            decalage_px=120)
         return plot(fig)
+
+    # ---------------- mini tableau des cantons critiques (colonne de gauche)
+    @render.ui
+    def mini_crit():
+        lg = lang.get(); r, p, c = flt()
+        d = D.plan_filtre(r, p, c)
+        d = d[d["classe"].isin(["Critique", "Élevée"])].sort_values("rang").head(10)
+        if d.empty:
+            return ui.div({"class": "empty"}, "Aucun canton prioritaire" if lg == "fr" else "No priority canton")
+        cv = D.aggregate("canton").set_index("cid")["taux_couv"]
+        rows = "".join(
+            f"<tr><td><span class='pt-dot p-{x.classe}'></span>{x.canton}</td>"
+            f"<td class='num'>{pct(cv.get('|'.join(x.membres.split('|')[:2]), np.nan), lg, 0)}</td></tr>"
+            for x in d.itertuples())
+        th = ("<th>Canton</th><th class='num'>" + ("Couverts" if lg == "fr" else "Covered") + "</th>")
+        return ui.HTML(f"<table class='tbl mini'><thead><tr>{th}</tr></thead><tbody>{rows}</tbody></table>")
 
     # ---------------- tableau des cantons prioritaires (fenetre Details)
     def tab_crit():

@@ -230,3 +230,13 @@ $(document).on("click", ".dt-tabs button", function () {
   box.querySelectorAll(".dt-tabs button").forEach((b) => b.classList.toggle("on", b === this));
   box.querySelectorAll(".dt-volet").forEach((v) => { v.style.display = v.dataset.volet === k ? "" : "none"; });
 });
+
+// lien « voir tout » : ouvre Details sur le volet demande
+$(document).on("click", ".voir-tout", function (e) {
+  e.preventDefault(); window._volet = this.dataset.volet; $("#btn_details").trigger("click");
+});
+$(document).on("shown.bs.modal", function () {
+  if (!window._volet) return;
+  const b = document.querySelector('.dt-tabs button[data-volet="' + window._volet + '"]'); window._volet = null;
+  if (b) b.click();
+});

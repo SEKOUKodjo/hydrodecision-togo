@@ -208,3 +208,67 @@ def criteres(lang: str) -> str:
                 ["Critical", "60 and above", f0(cl.get("Critique", 0))], ["High", "45 to 60", f0(cl.get("Élevée", 0))],
                 ["Moderate", "30 to 45", f0(cl.get("Modérée", 0))], ["Low", "below 30", f0(cl.get("Faible", 0))]]))
             + "<p>On the map, critical cantons have a red outline.</p>")
+
+
+def resume(lang: str) -> str:
+    """Volet « Résumé » : les résultats obtenus, sans la méthode."""
+    fr = lang == "fr"
+    n = D.national()
+    P = D.POINTS
+    eau = P[P["eau_potable"]]
+    pea = P[P["code"] == "PEA"]
+    reg = D.aggregate("region").set_index("nom")
+    pr = D.priority(D.DEFAULT_WEIGHTS, True)
+    crit = pr[pr["classe"] == "Critique"]
+    plan = D.plan_par("region")
+    tot = D.PLAN[D.RECO_COLS].sum()
+    ko = int((pea["fonctionnel"] == "Non").sum())
+    expo = int(eau["expose"].sum())
+    pct = (lambda v: f1(v) + " %") if fr else (lambda v: f"{v:.1f}%")
+    rows = []
+    for r in sorted(reg.index, key=lambda k: reg.loc[k, "taux_couv"]):
+        x = reg.loc[r]
+        pk = P[P["region"] == r]
+        rows.append([r, pct(x["taux_couv"]), f0(x["dist_moy"]) + " m",
+                     f0(((pk["code"] == "PEA") & (pk["fonctionnel"] == "Non")).sum()), f0(pk[pk["eau_potable"]]["expose"].sum()),
+                     f0((crit["region"] == r).sum()), f0(plan.loc[r, "n_rehab"]), f0(plan.loc[r, "n_pv"]), f0(plan.loc[r, "n_pmh"]),
+                     f0(plan.loc[r, "n_protect"])])
+    rows.append(["<b>Togo</b>", f"<b>{pct(n['taux_couv'])}</b>", f"<b>{f0(n['dist_moy'])} m</b>", f"<b>{f0(ko)}</b>", f"<b>{f0(expo)}</b>",
+                 f"<b>{f0(len(crit))}</b>", f"<b>{f0(tot['n_rehab'])}</b>", f"<b>{f0(tot['n_pv'])}</b>", f"<b>{f0(tot['n_pmh'])}</b>",
+                 f"<b>{f0(tot['n_protect'])}</b>"])
+    pire, mieux = reg["taux_couv"].idxmin(), reg["taux_couv"].idxmax()
+    top = ", ".join(crit["canton"].head(3))
+    if fr:
+        chiffres = ul([
+            f"<b>{pct(n['taux_couv'])}</b> des {f0(n['n_bat'])} bâtiments ont un point d'eau fonctionnel à distance (500 m en ville, 1 km en zone rurale) ; "
+            f"<b>{f0(n['bat_non_couv'])}</b> n'en ont pas.",
+            f"Distance moyenne au point d'eau : <b>{f0(n['dist_moy'])} m</b> ; {f0(n['n_eau'])} points d'eau potable.",
+            f"<b>{f0(ko)}</b> postes d'eau autonomes (PEA) sur {f0(len(pea))} sont à remettre en état.",
+            f"<b>{f0(expo)}</b> points d'eau ({pct(expo / eau['fri'].notna().sum() * 100)}) sont exposés à la pollution par les crues.",
+            f"<b>{f0(len(crit))}</b> cantons critiques, en tête {top}.",
+            f"D'ici 2030, hors Grand Lomé : <b>{f0(tot['n_rehab'])}</b> PEA à réparer, <b>{f0(tot['n_pv'])}</b> forages solaires et "
+            f"<b>{f0(tot['n_pmh'])}</b> PMH à construire, <b>{f0(tot['n_protect'])}</b> points d'eau à protéger."])
+        constats = ul([
+            f"{pire} est la région la moins couverte ({pct(reg.loc[pire, 'taux_couv'])}), {mieux} la mieux couverte ({pct(reg.loc[mieux, 'taux_couv'])}).",
+            "Les cantons critiques sont surtout dans les préfectures des Lacs et du Zio, sur le littoral.",
+            "La plupart des PEA à remettre en état n'attendent qu'une pompe : réparer d'abord est l'action la plus rapide.",
+            "Le Grand Lomé paraît peu couvert parce que les branchements privés de la TdE ne sont pas dans les données."])
+        head = ["Région", "Couverts", "Distance", "PEA à remettre", "Exposés", "Cantons critiques", "PEA à réparer", "Forages solaires", "PMH neuves", "À protéger"]
+        return (sec("Chiffres clés", chiffres) + sec("Résultats par région", table(head, rows)
+                + "<p class='map-note'>Couverture, distance, PEA et points exposés : Togo entier. Cantons critiques et ouvrages à créer : hors Grand Lomé.</p>")
+                + sec("Constats", constats))
+    chiffres = ul([
+        f"<b>{pct(n['taux_couv'])}</b> of the {f0(n['n_bat'])} buildings have a functional water point within reach; <b>{f0(n['bat_non_couv'])}</b> do not.",
+        f"Mean distance to a water point: <b>{f0(n['dist_moy'])} m</b>; {f0(n['n_eau'])} drinking water points.",
+        f"<b>{f0(ko)}</b> of {f0(len(pea))} stand-alone posts (PEA) need restoring.",
+        f"<b>{f0(expo)}</b> water points are exposed to flood pollution.",
+        f"<b>{f0(len(crit))}</b> critical cantons, led by {top}.",
+        f"By 2030, excluding Greater Lomé: <b>{f0(tot['n_rehab'])}</b> posts to repair, <b>{f0(tot['n_pv'])}</b> solar boreholes and "
+        f"<b>{f0(tot['n_pmh'])}</b> handpumps to build, <b>{f0(tot['n_protect'])}</b> water points to protect."])
+    head = ["Region", "Covered", "Distance", "PEA to restore", "Exposed", "Critical cantons", "Posts to repair", "Solar boreholes", "New handpumps", "To protect"]
+    constats = ul([
+        f"{pire} is the least covered region ({pct(reg.loc[pire, 'taux_couv'])}), {mieux} the best covered ({pct(reg.loc[mieux, 'taux_couv'])}).",
+        "Critical cantons are mostly in the Lacs and Zio prefectures, on the coast.",
+        "Most posts to restore only lack a pump: repairing first is the fastest action.",
+        "Greater Lomé looks poorly covered because private TdE connections are missing from the data."])
+    return (sec("Key figures", chiffres) + sec("Results by region", table(head, rows)) + sec("Findings", constats))
