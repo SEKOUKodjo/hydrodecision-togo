@@ -42,7 +42,7 @@ Le tableau de bord tient **en entier dans l'écran** (touche F11 ou bouton plein
 - **En-tête** : « HydroDecision Togo : accès à l'eau potable », langue FR/EN, thème clair ou sombre, Détails, plein écran.
 - **À gauche, colonne étroite** : 5 indicateurs clés (chiffre et libellé court) : bâtiments couverts, distance moyenne au point d'eau,
   points d'eau potable, **PEA à remettre en état** (fond rouge d'alerte), points d'eau exposés à la pollution ; dessous,
-  les **10 premiers cantons critiques** du territoire filtré (« voir tout » ouvre le tableau complet).
+  le **Top 10 des cantons prioritaires** du territoire filtré, avec leur score coloré par classe (« voir tout » ouvre le tableau complet).
 - **Au centre, 3 graphiques** qui remplissent leur panneau : couverture des bâtiments par territoire, bâtiments selon
   la distance au point d'eau, **ouvrages à créer d'ici 2030** en nombre.
 - **À droite, une seule carte** (couverture ou distance moyenne) qui montre tout le Togo, avec les **filtres posés sur

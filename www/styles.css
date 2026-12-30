@@ -458,3 +458,31 @@ ul.hyp { margin: 4px 0 14px 18px; padding: 0; font-size: 13px; line-height: 1.5;
 .main-one .titlecard { margin-bottom: 14px; }
 .main-one .content { padding: 14px 14px 14px; }
 .mini-crit > .shiny-html-output { display: block; flex: 1; min-height: 0; overflow-y: auto; }
+.mini-crit > .shiny-html-output { overflow: hidden; }
+.tbl.mini tr.cache { display: none; }
+.pt-dot.p-Modérée { background: #f6c044; } .pt-dot.p-Faible { background: #7fb6e0; }
+/* Top 10 des cantons prioritaires */
+.main-one .one-page { grid-template-columns: minmax(220px, 250px) minmax(0, 1.05fr) minmax(0, 1fr); }
+.mini-crit > .shiny-html-output { overflow-y: auto; scrollbar-width: thin; }
+.tbl.mini thead th { position: sticky; top: 0; z-index: 1; background: var(--primary-soft, #dcecf9); }
+.tbl.mini td.nom { font-weight: 700; max-width: 120px; }
+.tbl.mini td.sc { color: #fff; font-weight: 700; text-align: center; width: 46px; }
+.tbl.mini td.sc.p-Critique { background: #d93a30; } .tbl.mini td.sc.p-Élevée { background: #ef7a3b; }
+.tbl.mini td.sc.p-Modérée { background: #f2b33d; color: #3a2a00; } .tbl.mini td.sc.p-Faible { background: #6aa8d8; }
+/* icones des indicateurs : grandes et colorees */
+.main-one .op-kpi .kpi { align-items: center; }
+.main-one .op-kpi .kpi-ico { flex: 0 0 auto; width: auto; height: auto; background: none; opacity: 1; }
+.main-one .op-kpi .kpi-ico svg { width: 26px !important; height: 26px !important; }
+.main-one .kpi-sky .kpi-ico svg { fill: #1d6fb8; } .main-one .kpi-blue .kpi-ico svg { fill: #2b4c9b; }
+.main-one .kpi-teal .kpi-ico svg { fill: #0d7f72; } .main-one .kpi-alert .kpi-ico svg { fill: #fff; }
+.main-one .kpi-orange .kpi-ico svg { fill: #c25a12; }
+[data-theme="dark"] .main-one .op-kpi .kpi-ico svg { fill: #e8f1fa; }
+.main-one .kpi-sky .kpi-ico { color: #1d6fb8; } .main-one .kpi-blue .kpi-ico { color: #2b4c9b; }
+.main-one .kpi-teal .kpi-ico { color: #0d7f72; } .main-one .kpi-alert .kpi-ico { color: #fff; }
+.main-one .kpi-orange .kpi-ico { color: #c25a12; }
+[data-theme="dark"] .main-one .op-kpi .kpi-ico { color: #e8f1fa; }
+.mini-crit .card-head { flex-wrap: nowrap; gap: 6px; }
+.mini-crit h3 { font-size: 12.5px; white-space: nowrap; }
+.mini-crit .voir-tout { white-space: nowrap; font-size: 11px; }
+.mini-crit > .shiny-html-output::-webkit-scrollbar { width: 6px; }
+.mini-crit > .shiny-html-output::-webkit-scrollbar-thumb { background: #9aa7b3; border-radius: 3px; }

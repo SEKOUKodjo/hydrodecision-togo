@@ -240,3 +240,19 @@ $(document).on("shown.bs.modal", function () {
   const b = document.querySelector('.dt-tabs button[data-volet="' + window._volet + '"]'); window._volet = null;
   if (b) b.click();
 });
+
+// ---------------- Top 10 des cantons : lignes etirees jusqu'au bas du cadre, defilement si l'ecran est petit
+(function () {
+  function remplir() {
+    const out = document.querySelector(".mini-crit .shiny-html-output"), tb = out && out.querySelector("tbody");
+    if (!tb) return;
+    const rows = Array.from(tb.rows), head = out.querySelector("thead");
+    rows.forEach((r) => { r.style.height = ""; });
+    const dispo = out.clientHeight - (head ? head.getBoundingClientRect().height : 0);
+    const h = Math.floor(dispo / rows.length);
+    if (h >= 30) rows.forEach((r) => { r.style.height = h + "px"; });
+  }
+  let t = null; const plus_tard = () => { clearTimeout(t); t = setTimeout(remplir, 250); };
+  $(document).on("shiny:value", plus_tard); window.addEventListener("resize", plus_tard);
+  document.addEventListener("fullscreenchange", plus_tard);
+})();

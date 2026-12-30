@@ -328,10 +328,10 @@ def server(input, output, session):
         comp = " · ".join(f"{abbr(k) if k in GLOSSAIRE else ('Châteaux' if lg == 'fr' else 'Towers')} {C.fmt(vc.get(k, 0))}"
                           for k in ("PMH", "BF", "PEA", "CHATEAU", "COSO") if vc.get(k, 0))
         return ui.div({"class": "kpis"},
-                      kpi(pct(n["taux_couv"], lg), tr("kc_couv", lg), "droplet", "sky"),
-                      kpi(f"{C.fmt(n['dist_moy'])} m", tr("kc_dist", lg), "route", "blue"),
+                      kpi(pct(n["taux_couv"], lg), tr("kc_couv", lg), "house-circle-check", "sky"),
+                      kpi(f"{C.fmt(n['dist_moy'])} m", tr("kc_dist", lg), "person-walking", "blue"),
                       kpi(C.fmt(n["n_eau"]), tr("kc_points", lg), "faucet-drip", "teal"),
-                      kpi(C.fmt(ko), ui.HTML(ab(tr("kc_pea", lg))), "triangle-exclamation", "alert"),
+                      kpi(C.fmt(ko), ui.HTML(ab(tr("kc_pea", lg))), "screwdriver-wrench", "alert"),
                       kpi(C.fmt(expo), tr("kc_expo", lg), "house-flood-water", "orange"))
 
     # ---------------- graphiques
@@ -389,15 +389,16 @@ def server(input, output, session):
     def mini_crit():
         lg = lang.get(); r, p, c = flt()
         d = D.plan_filtre(r, p, c)
-        d = d[d["classe"].isin(["Critique", "Élevée"])].sort_values("rang").head(10)
+        d = d.sort_values("rang").head(10)
         if d.empty:
-            return ui.div({"class": "empty"}, "Aucun canton prioritaire" if lg == "fr" else "No priority canton")
+            return ui.div({"class": "empty"}, "Aucun canton classé" if lg == "fr" else "No ranked canton")
         cv = D.aggregate("canton").set_index("cid")["taux_couv"]
         rows = "".join(
-            f"<tr><td><span class='pt-dot p-{x.classe}'></span>{x.canton}</td>"
-            f"<td class='num'>{pct(cv.get('|'.join(x.membres.split('|')[:2]), np.nan), lg, 0)}</td></tr>"
+            f"<tr><td class='nom' title='{x.canton}'>{x.canton}</td>"
+            f"<td class='num'>{pct(cv.get('|'.join(x.membres.split('|')[:2]), np.nan), lg, 0)}</td>"
+            f"<td class='num sc p-{x.classe}' title='{x.classe}'>{C.fmt(x.score)}</td></tr>"
             for x in d.itertuples())
-        th = ("<th>Canton</th><th class='num'>" + ("Couverts" if lg == "fr" else "Covered") + "</th>")
+        th = ("<th>Canton</th><th class='num'>" + ("Couverts" if lg == "fr" else "Covered") + "</th><th class='num'>Score</th>")
         return ui.HTML(f"<table class='tbl mini'><thead><tr>{th}</tr></thead><tbody>{rows}</tbody></table>")
 
     # ---------------- tableau des cantons prioritaires (fenetre Details)
