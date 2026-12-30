@@ -486,3 +486,22 @@ ul.hyp { margin: 4px 0 14px 18px; padding: 0; font-size: 13px; line-height: 1.5;
 .mini-crit .voir-tout { white-space: nowrap; font-size: 11px; }
 .mini-crit > .shiny-html-output::-webkit-scrollbar { width: 6px; }
 .mini-crit > .shiny-html-output::-webkit-scrollbar-thumb { background: #9aa7b3; border-radius: 3px; }
+
+/* =========================================================================
+   Grille alignee : 3 rangees egales. Indicateurs = rangees 1-2 (en face des 2 premiers graphiques),
+   Top 10 = rangee 3 (en face du 3e graphique), carte sur les 3 rangees.
+   ========================================================================= */
+@media (min-width: 1251px) and (min-height: 601px) {
+  .main-one .one-page { grid-template-areas: none; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .main-one .op-kpi, .main-one .op-mid { display: contents; }
+  .main-one .op-kpi > .shiny-html-output { grid-column: 1; grid-row: 1 / 3; min-height: 0; display: flex; }
+  .main-one .op-kpi .kpis { flex: 1; display: flex; flex-direction: column; gap: 14px; height: auto; }
+  .main-one .op-kpi .kpi { flex: 1 1 0; min-height: 0; }
+  .main-one .mini-crit { grid-column: 1; grid-row: 3; }
+  .main-one .op-mid .panel { grid-column: 2; min-height: 0; }
+  .main-one .op-mid .panel:nth-child(1) { grid-row: 1; }
+  .main-one .op-mid .panel:nth-child(2) { grid-row: 2; }
+  .main-one .op-mid .panel:nth-child(3) { grid-row: 3; }
+  .main-one .op-map { grid-column: 3; grid-row: 1 / 4; }
+  .main-one .op-kpi .kpi-val { font-size: 21px; }
+}

@@ -174,8 +174,7 @@
 // ---------------- Page unique en plein ecran : graphiques et carte remplissent leur panneau
 (function () {
   const pleinEcran = () => {
-    const pg = document.querySelector(".one-page");
-    return pg && getComputedStyle(pg).gridTemplateRows.split(" ").length === 1 && window.innerWidth > 1250 && window.innerHeight > 600;
+    return !!document.querySelector(".one-page") && window.innerWidth > 1250 && window.innerHeight > 600;
   };
   // hauteur disponible pour un graphique du centre (null hors plein ecran)
   window.hauteurPanneau = function (el) {
